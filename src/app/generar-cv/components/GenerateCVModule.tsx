@@ -68,6 +68,8 @@ interface JobOfferData {
   keywords: string[];
   jobTitle: string;
   description: string;
+  tools?: string[];
+  responsibilities?: string[];
 }
 
 const ThinkingAnimation = dynamic(
@@ -547,6 +549,8 @@ export function GenerateCVModule() {
           .filter(Boolean),
         jobTitle: jobOfferData?.jobTitle,
         description: jobOfferData?.description,
+        tools: jobOfferData?.tools,
+        responsibilities: jobOfferData?.responsibilities,
       };
 
       const responseHtml = await cvHandler.crearCV(

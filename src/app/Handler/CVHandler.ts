@@ -211,6 +211,8 @@ export class CVHandler {
       keywords: string[];
       jobTitle?: string;
       description?: string;
+      tools?: string[];
+      responsibilities?: string[];
     },
   ): Promise<string> {
     const systemPrompt = buildGenerateCVSystemPrompt({
@@ -344,6 +346,8 @@ export class CVHandler {
     keywords: string[];
     jobTitle: string;
     description: string;
+    tools: string[];
+    responsibilities: string[];
   }> {
     progressCallback?.onProgress?.(5);
 
@@ -368,7 +372,9 @@ export class CVHandler {
 Return ONLY a valid JSON object with this exact structure:
 
 {
-  "skills": ["list of specific technical skills required"],
+  "skills": ["specific hard skills and knowledge areas required for the role"],
+  "tools": ["tools, software, platforms, equipment or methods named in the offer"],
+  "responsibilities": ["main responsibilities of the role, short phrases"],
   "requisitos": ["list of requirements/qualifications"],
   "seniority": "Entry|Mid|Senior|Lead|Principal|Manager or description",
   "keywords": ["important keywords that should appear in the CV"],
@@ -377,7 +383,7 @@ Return ONLY a valid JSON object with this exact structure:
 }
 
 ### Guidelines:
-- Be specific with skills (e.g., "React", "TypeScript", "PostgreSQL", not just "programming")
+- Be specific with skills and tools as named in the offer (not generic labels), whatever the profession
 - Include both hard and soft skills
 - Extract seniority level from required experience
 - Keywords should be terms that ATS systems might search for
@@ -418,6 +424,8 @@ Return ONLY the JSON object.`;
         keywords: validatedResult.keywords,
         jobTitle: validatedResult.jobTitle,
         description: validatedResult.description,
+        tools: validatedResult.tools ?? [],
+        responsibilities: validatedResult.responsibilities ?? [],
       };
     } catch (error) {
       console.error("Error extracting job offer data:", error);
@@ -445,6 +453,8 @@ Return ONLY the JSON object.`;
       keywords: string[];
       jobTitle?: string;
       description?: string;
+      tools?: string[];
+      responsibilities?: string[];
     },
   ): Promise<{ html: string }> {
     progressCallback?.onProgress?.(5);

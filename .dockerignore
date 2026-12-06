@@ -6,7 +6,13 @@ node_modules
 .env
 .env.*
 !.env.example
-Dockerfile
-compose.yaml
+Dockerfile*
+compose*.yaml
 README.md
 coverage
+.claude
+.playwright-cli
+.vscode
+public/uploads/profile
+public/uploads/projects
+public/uploads/education

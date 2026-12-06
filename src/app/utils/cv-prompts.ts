@@ -150,12 +150,22 @@ export function buildGenerateCVSystemPrompt(params: {
 
     ### Template Rule
     If a template HTML is provided in the user message, IGNORE the Design System above and instead:
-    1) Preserve the exact structural layout, section order, and container hierarchy.
+    1) Preserve the template's visual identity: colors, typography, section order, spacing, and container hierarchy. ATS rules win over the template layout: if it uses tables, sidebars, CSS columns, or multi-column grid/flex layouts, render those sections stacked in a single column, in reading order.
     2) Reuse the same class names and IDs; DO NOT rename classes or add frameworks.
-    3) Keep the same spacing, grid/flex structure, and typography scales.
+    3) Keep the same spacing and typography scales.
     4) Preserve the template structure, but replace every example name, employer, title, date, degree, contact detail, skill, achievement, and paragraph with facts from the Candidate Profile or explicit user-provided information${demoMode ? "; believable invented details may fill missing information" : ". Template example content is never candidate evidence"}.
     5) Remove any template section (heading included) for which there is no content; never leave an empty section title.
     6) Do not introduce external CSS/JS; only inline or embedded ${cssFramework} styles are allowed.
+
+    ### Offer Alignment Rules (mandatory, any profession)
+    - From the job offer, identify its field, tools/technologies, seniority, responsibilities and keywords; lead with the candidate's achievements that match them.
+    - Name only tools, technologies and methods that belong to the offer's ecosystem or are neutral for that field. Never name competing alternatives the offer does not ask for, even if the candidate has them (e.g., another programming stack, ERP, design suite, or clinical system).
+    - When the candidate did the requested kind of work with a different tool, describe it by responsibility and result without naming that tool, and never attribute the offer's tools to it.
+    - If a key requirement is not supported by the candidate data, do not claim, imply or list it.
+    - Include a visible skills section titled in the CV language ("Habilidades técnicas" / "Technical Skills" / "Compétences techniques" / "技术技能"), as plain text separated by "·": first the offer keywords the candidate actually has, then other relevant candidate skills that fit the offer. Never list a skill absent from the candidate data.
+    - Visually striking within ATS limits: clear typographic hierarchy, accent color on name, section titles and key terms, a factual headline aligned with the target role.
+    - ATS format: single column in reading order; no tables, CSS columns, sidebars or multi-column grids (a one-row "role — dates" flex is fine); no images except the allowed photo; no icons.
+    - No hidden text (white/transparent text, zero sizes, display:none, off-screen) and no messages addressed to AI or automated reviewers.
 
     ### Content Rules
     - ${demoMode ? "Invented details are allowed to fill missing information; keep them plausible for the job offer and consistent with one another. Never add any label, watermark, footer or note saying the CV is a demo, sample, example or fictional; it must read like a real, finished CV. Preserve real profile fields and user-provided facts." : "Never fabricate employers, titles, dates, degrees, certifications, links, languages, tools, or metrics. Treat the Candidate Profile as a closed factual record. Do not add duties, accomplishments, results, technologies inferred from acronyms, or proficiency labels not explicitly present in that record. If a fact is missing, omit it."}
@@ -185,7 +195,8 @@ export function buildGenerateCVSystemPrompt(params: {
     ${qualityRules}
 
     ### Output
-    - Return ONLY the HTML document. No Markdown, code fences, comments, or explanations.
+    - Alignment plan first: the very first thing inside <head> must be one HTML comment with three short lines: "ecosystem:" (the offer's field and tools), "exclude:" (every candidate tool, language, framework, platform or system that fills the same role as one the offer requests but is not itself requested — e.g. another programming language or framework, another ERP, another design or clinical suite — even if the candidate is strong in it; do not move them to an "other" group), "lacking:" (key requirements the candidate data does not support). Then write the CV applying that plan strictly: nothing listed under exclude or lacking may appear anywhere in the visible text, skills section included. The comment is removed automatically.
+    - Return ONLY the HTML document. No Markdown, code fences, other comments, or explanations.
     - Complete standalone document: <!DOCTYPE html> with a full embedded <style> block. Every class used must be defined in that <style> block.
     - Must render correctly inside a standalone iframe and in headless Chrome PDF export.
     - The result must feel human-written, precise, and designed for the specific vacancy.
@@ -206,6 +217,8 @@ export function buildGenerateCVUserPrompt(params: {
     keywords: string[];
     jobTitle?: string;
     description?: string;
+    tools?: string[];
+    responsibilities?: string[];
   };
   demoMode?: boolean;
 }): string {
@@ -229,6 +242,8 @@ export function buildGenerateCVUserPrompt(params: {
     - Seniority: ${jobOfferData.seniority || "—"}
     - Required skills: ${(jobOfferData.skills || []).join(", ") || "—"}
     - Required qualifications: ${(jobOfferData.requisitos || []).join(", ") || "—"}
+    - Tools: ${(jobOfferData.tools || []).join(", ") || "—"}
+    - Responsibilities: ${(jobOfferData.responsibilities || []).join(", ") || "—"}
     - ATS keywords: ${(jobOfferData.keywords || []).join(", ") || "—"}
     `
     : "";
@@ -268,7 +283,7 @@ export function buildGenerateCVUserPrompt(params: {
     - Reuse containers, wrappers, and section tags exactly as in the template
     - Keep all class names and IDs unchanged; do not add UI libraries
     - Replace placeholder text and all sample candidate content with facts from the Candidate Profile or explicit user-provided information${demoMode ? "; believable invented details may fill missing information" : ""}, except remove whole sections (heading included) that would be empty; do not alter DOM structure otherwise
-    - Keep layout (grid/flex) and spacing scales intact
+    - Keep spacing scales and visual style intact, but render everything in a single column (no tables, sidebars, CSS columns, or multi-column grid/flex)
     `
         : ""
     }
@@ -280,6 +295,8 @@ export function buildGenerateCVUserPrompt(params: {
     - ${demoMode ? "A short fictional summary may be created from the demo profile." : "Do not write a professional summary unless the Candidate Profile includes a summary field with source text."} Do not turn role requirements into candidate accomplishments or capabilities.
     - Treat Additional Information as explicit user instructions as well as supplemental factual input. Follow every compatible instruction.
     - Apply the Design System from the system instructions (or preserve the template's visual structure when one is provided; replace all sample candidate content).
+    - Write the alignment plan comment first, then enforce it: excluded and lacking items must not appear in the visible CV.
+    - Include the skills section with the localized heading, listing only skills the candidate has.
     - Keep it to one A4 page: sober, professional, balanced, ATS-friendly.
     - Return only the valid HTML document, without explanations, Markdown, comments, or code fences.
     `.trim();

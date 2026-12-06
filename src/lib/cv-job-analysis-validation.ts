@@ -5,6 +5,8 @@ export interface JobOfferAnalysis {
   keywords: string[];
   jobTitle: string;
   description: string;
+  tools?: string[];
+  responsibilities?: string[];
 }
 
 export function validateJobOfferAnalysis(value: unknown): JobOfferAnalysis {
@@ -28,5 +30,14 @@ export function validateJobOfferAnalysis(value: unknown): JobOfferAnalysis {
     throw new Error("Job offer analysis returned an invalid structure");
   }
 
-  return result as unknown as JobOfferAnalysis;
+  const optionalList = (key: string) =>
+    Array.isArray(result[key])
+      ? (result[key] as unknown[]).filter((item): item is string => typeof item === "string")
+      : [];
+
+  return {
+    ...(result as unknown as JobOfferAnalysis),
+    tools: optionalList("tools"),
+    responsibilities: optionalList("responsibilities"),
+  };
 }
