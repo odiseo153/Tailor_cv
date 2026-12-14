@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { EVER_JOBS_SITE_OPTIONS } from "@/lib/ever-jobs/constants";
+import { CAREER_LEVELS } from "@/lib/ever-jobs/schemas";
 
 type JobSearchFormValues = {
   searchTerm: string;
@@ -23,6 +24,9 @@ type JobSearchFormValues = {
   isRemote: boolean;
   pageSize: number;
   sites: string[];
+  hoursOld: number;
+  careerLevels: string[];
+  excludeTitleTerms: string;
 };
 
 type JobSearchFormProps = {
@@ -152,6 +156,73 @@ export default function JobSearchForm({
               <SelectItem value="20">20</SelectItem>
             </SelectContent>
           </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="job-posted-within">{t("job_search.form.posted_within_label")}</Label>
+          <Select
+            value={String(values.hoursOld)}
+            disabled={isDisabled}
+            onValueChange={(value) => onChange({ ...values, hoursOld: Number(value) })}
+          >
+            <SelectTrigger id="job-posted-within">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="0">{t("job_search.form.posted_any")}</SelectItem>
+              {[3, 7, 14, 30].map((days) => (
+                <SelectItem key={days} value={String(days * 24)}>
+                  {t("job_search.form.posted_days").replace("{days}", String(days))}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-slate-900">{t("job_search.form.levels_label")}</legend>
+          <p className="text-xs text-slate-500">{t("job_search.form.levels_hint")}</p>
+          <div className="flex flex-wrap gap-2">
+            {CAREER_LEVELS.map((level) => {
+              const active = values.careerLevels.includes(level);
+              return (
+                <button
+                  key={level}
+                  type="button"
+                  disabled={isDisabled}
+                  aria-pressed={active}
+                  onClick={() =>
+                    onChange({
+                      ...values,
+                      careerLevels: active
+                        ? values.careerLevels.filter((item) => item !== level)
+                        : [...values.careerLevels, level],
+                    })
+                  }
+                  className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-slate-200 text-slate-700 hover:border-primary/40"
+                  }`}
+                >
+                  {t(`job_search.levels.${level}`)}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <div className="space-y-2">
+          <Label htmlFor="job-exclude">{t("job_search.form.exclude_label")}</Label>
+          <Input
+            id="job-exclude"
+            value={values.excludeTitleTerms}
+            disabled={isDisabled}
+            onChange={(event) => onChange({ ...values, excludeTitleTerms: event.target.value })}
+            placeholder={t("job_search.form.exclude_placeholder")}
+            maxLength={300}
+          />
+          <p className="text-xs text-slate-500">{t("job_search.form.exclude_hint")}</p>
         </div>
 
         <fieldset className="space-y-3">

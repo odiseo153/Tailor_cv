@@ -15,7 +15,8 @@
     "contact": "Contact Us",
     "close_menu": "Close menu",
     "open_menu": "Open menu",
-    "account_access": "Access your account"
+    "account_access": "Access your account",
+    "applications": "Applications"
   },
   "footer": {
     "about": "About",
@@ -613,7 +614,15 @@
       "results_placeholder": "Select amount",
       "sources_label": "Sources",
       "sources_hint": "Pick the job sources you want TailorCV to query.",
-      "submit": "Search jobs"
+      "submit": "Search jobs",
+      "posted_within_label": "Posted within",
+      "posted_any": "Any time",
+      "posted_days": "Last {days} days",
+      "levels_label": "Career level",
+      "levels_hint": "Leave empty for every level.",
+      "exclude_label": "Exclude titles with",
+      "exclude_placeholder": "senior, lead*, intern",
+      "exclude_hint": "Comma-separated words; * matches any ending."
     },
     "states": {
       "idle_title": "Ready to search",
@@ -639,6 +648,37 @@
       "view_offer": "View offer",
       "company_fallback": "Company not specified",
       "remote_badge": "Remote"
+    },
+    "levels": {
+      "internship": "Internship",
+      "new_grad": "New grad",
+      "entry": "Entry",
+      "mid": "Mid",
+      "senior": "Senior",
+      "staff": "Staff",
+      "principal": "Principal",
+      "manager": "Manager",
+      "director": "Director",
+      "executive": "Executive"
+    },
+    "signals": {
+      "active": "Live",
+      "expired": "Expired",
+      "uncertain_live": "Not verified",
+      "verified": "Verified",
+      "likely": "Looks legitimate",
+      "uncertain_legit": "Check legitimacy"
+    },
+    "select": {
+      "select": "Select",
+      "selected_count": "{count} selected",
+      "select_all": "Select all",
+      "clear": "Clear",
+      "save_evaluate": "Save and evaluate",
+      "saving": "Saving...",
+      "saved": "{saved} offers saved, {queued} being evaluated.",
+      "go_to_applications": "Go to Applications",
+      "no_description": "No description: cannot be evaluated"
     }
   },
   "video": {
@@ -699,5 +739,96 @@
   "ai_errors": {
     "no_credits_title": "No AI credits",
     "no_credits": "{provider} has no credits available. Top up your {provider} account or choose another provider under \"AI Model\"."
+  },
+  "applications": {
+    "nav": "Applications",
+    "title": "Applications",
+    "subtitle": "Your saved offers: fit, the CV and letter for each, and where each application stands.",
+    "empty_title": "No offers yet",
+    "empty_description": "Search for jobs, select the ones that interest you and save them to evaluate them here.",
+    "search_jobs": "Search jobs",
+    "refresh": "Refresh",
+    "ai_review": "AI review of each application",
+    "ai_review_hint": "One extra AI call per CV: a hiring-panel score and fixes.",
+    "filter_all": "All",
+    "columns": {
+      "offer": "Offer",
+      "fit": "Fit",
+      "letter": "Letter",
+      "cv": "CV",
+      "status": "Status"
+    },
+    "fit_pending": "Evaluating...",
+    "fit_none": "Not evaluated",
+    "letter_suggested": "Suggested",
+    "template": "Template",
+    "template_default": "Default template",
+    "generate": "Generate CV for {count}",
+    "generating": "Queueing...",
+    "generate_queued": "{queued} CVs queued. They appear here when ready.",
+    "evaluate_again": "Evaluate again",
+    "delete": "Delete",
+    "delete_confirm": "Delete this offer? Its CVs stay in your history.",
+    "open_offer": "Open offer",
+    "verify_link": "Check link",
+    "verifying": "Checking...",
+    "details": "Details",
+    "back": "Back to applications",
+    "task": {
+      "evaluate": "Evaluating",
+      "generate": "Generating CV",
+      "analyze": "Checking CV",
+      "queued": "queued",
+      "running": "running",
+      "failed": "failed"
+    },
+    "status": {
+      "new": "New",
+      "selected": "Selected",
+      "applied": "Applied",
+      "interview": "Interview",
+      "offer": "Offer",
+      "rejected": "Rejected",
+      "discarded": "Discarded"
+    },
+    "detail": {
+      "fit": "Fit evaluation",
+      "strengths": "Strengths",
+      "gaps": "Gaps",
+      "letter_reason": "Cover letter",
+      "injection": "This offer contains text that tries to instruct the AI: {flags}. It was treated as data.",
+      "description": "Offer",
+      "cv": "CV",
+      "letter": "Cover letter",
+      "no_cv": "No CV yet. Select the offer in Applications and generate it.",
+      "no_letter": "No cover letter for this CV.",
+      "edit": "Edit",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Saved. Checking again...",
+      "download_pdf": "Download PDF",
+      "checks": "Checks",
+      "checks_pending": "Checks running...",
+      "keywords": "Keyword coverage",
+      "matched": "In the CV",
+      "missing_supported": "Supported by your profile but missing",
+      "keyword_gaps": "Not in your profile (do not claim)",
+      "claims": "Facts not found in your profile",
+      "claims_clean": "Every figure, certification and year is in your profile.",
+      "review": "AI review",
+      "review_verdict": {
+        "send": "Ready to send",
+        "fix_first": "Fix first",
+        "dont_send": "Do not send"
+      },
+      "fixes": "Fixes",
+      "fabrications": "Unsupported claims",
+      "notes": "Notes",
+      "notes_placeholder": "Contacts, interview dates, salary talks...",
+      "applied_on": "Applied on {date}",
+      "link_check": "Link: {state}",
+      "versions": "Version",
+      "signals": "Signals"
+    }
   }
 }

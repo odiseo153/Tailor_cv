@@ -29,6 +29,7 @@ export const EVER_JOBS_SITE_OPTIONS = [
   { value: "arbeitnow", label: "Arbeitnow" },
   { value: "weworkremotely", label: "We Work Remotely" },
   { value: "jobicy", label: "Jobicy" },
+  { value: "himalayas", label: "Himalayas" },
   { value: "themuse", label: "The Muse" },
   { value: "reed", label: "Reed" },
   { value: "usajobs", label: "USA Jobs" },

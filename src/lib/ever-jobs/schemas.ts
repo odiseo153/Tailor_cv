@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const CAREER_LEVELS = ["internship", "new_grad", "entry", "mid", "senior", "staff", "principal", "manager", "director", "executive"] as const;
+
 const optionalTrimmedString = z
   .string()
   .trim()
@@ -14,6 +16,11 @@ export const JobSearchRequestSchema = z.object({
   page: z.coerce.number().int().min(1).optional(),
   pageSize: z.coerce.number().int().min(1).optional(),
   sites: z.array(z.string().trim().min(1)).max(20).optional(),
+  /** Only offers posted in the last N hours. */
+  hoursOld: z.coerce.number().int().min(1).max(24 * 90).optional(),
+  careerLevels: z.array(z.enum(CAREER_LEVELS)).max(CAREER_LEVELS.length).optional(),
+  /** Title words that discard an offer ("senior", "lead*"). */
+  excludeTitleTerms: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
 });
 
 const EverJobsLocationSchema = z
@@ -47,6 +54,9 @@ const EverJobsJobSchema = z.object({
   datePosted: z.string().nullable().optional(),
   isRemote: z.boolean().nullable().optional(),
   logoUrl: z.string().url().nullable().optional(),
+  liveness: z.object({ state: z.string(), checkedAt: z.string().optional() }).passthrough().nullable().optional(),
+  legitimacy: z.object({ state: z.string(), reasons: z.array(z.string()).optional() }).passthrough().nullable().optional(),
+  careerLevel: z.object({ level: z.string(), confidence: z.string().optional() }).passthrough().nullable().optional(),
 });
 
 export const EverJobsSearchResponseSchema = z.object({

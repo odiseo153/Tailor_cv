@@ -13,6 +13,7 @@ import {
   Mail,
   ChevronDown,
   BriefcaseBusiness,
+  ClipboardList,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -94,6 +95,12 @@ export default function Header() {
       href: "/buscar-trabajo",
       icon: <BriefcaseBusiness className="h-4 w-4 mr-2" />,
       showWhen: "always",
+    },
+    {
+      label: t("header.applications"),
+      href: "/postulaciones",
+      icon: <ClipboardList className="h-4 w-4 mr-2" />,
+      showWhen: "authenticated",
     },
     {
       label: "Templates",

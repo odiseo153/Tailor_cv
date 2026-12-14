@@ -65,6 +65,17 @@ El cliente nunca expone la API externa: la busqueda pasa por `/api/job-search` c
 
 ![Buscar trabajo](images/buscar_trabajo.png)
 
+### Postular en lote (`/buscar-trabajo` y `/postulaciones`)
+
+1. **Buscar** ofertas con Ever Jobs: remoto, antigüedad, nivel y palabras a excluir en el título. Cada resultado muestra si sigue activo y si parece legítimo. Las fuentes que ignoran el término de búsqueda se filtran.
+2. **Guardar y evaluar** las seleccionadas: un modelo barato puntúa el encaje (0-100) con tu perfil, lista fortalezas y brechas concretas y sugiere si vale la pena una carta.
+3. **Seleccionar** en `/postulaciones` las que quieres, decidir la carta oferta por oferta (switch) y elegir una plantilla para el lote.
+4. **Generar** en segundo plano el CV, y la carta donde su switch esté activo.
+5. **Revisar** cada CV, también en segundo plano: cobertura de palabras clave de la oferta, términos que el CV muestra y tu perfil no, y cifras, certificaciones o años que no aparecen en tu perfil. La revisión con IA (un panel que puntúa y propone correcciones) es opcional.
+6. **Seguir** cada postulación: abrir la oferta, verificar el enlace, editar CV y carta (se revisan de nuevo al guardar), descargar el PDF, estado y notas.
+
+El trabajo en segundo plano lo hace un worker dentro del propio servidor Next.js (`src/instrumentation.ts`), con la cola en la tabla `Task` de PostgreSQL: no hace falta Redis ni otro proceso.
+
 ## Arquitectura funcional
 
 - Frontend: Next.js App Router + React + TypeScript + Tailwind.
@@ -197,6 +208,12 @@ npm run seed     # Seed base
 - `GET|POST|DELETE /api/templates`: gestion de plantillas PDF.
 - `POST /api/pdf-export`: exportacion de HTML a PDF.
 - `POST /api/email`: envio de feedback por correo.
+- `GET|POST /api/job-postings`: ofertas guardadas; guardar resultados de busqueda y encolar su evaluacion.
+- `GET|PATCH|DELETE /api/job-postings/:id`: una oferta con sus CV; estado, notas, carta si/no.
+- `POST /api/job-postings/evaluate`, `POST /api/job-postings/generate`: encolar evaluacion o generacion en lote.
+- `PATCH /api/job-postings/:id/cvs/:cvId`: guardar CV o carta editados (se revisan de nuevo).
+- `POST /api/job-postings/:id/verify`: comprobar si el enlace sigue abierto (protegido contra SSRF).
+- `GET|PUT /api/pipeline-settings`: activar la revision con IA.
 
 ## Modelo de datos (Prisma)
 
@@ -207,7 +224,8 @@ Entidades principales:
 - `Skill`
 - `SocialLink`
 - `CvPreferences`
-- `cv_histories`, `cv_templates`, `UserFavoriteTemplate`
+- `cv_histories` (con `jobPostingId`, `coverLetterHtml`, `checks`), `cv_templates`, `UserFavoriteTemplate`
+- `JobPosting` (oferta guardada, encaje, estado de la postulacion) y `Task` (cola del worker)
 
 Relacion central: `User` conecta perfil, preferencias de CV e historial de CVs.
 

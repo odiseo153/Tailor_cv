@@ -2,7 +2,7 @@ import "server-only";
 
 import { EverJobsSearchResponseSchema, type JobSearchRequestInput } from "./schemas";
 import { assertEverJobsConfig, everJobsConfig } from "./config";
-import { mapEverJobsResponse } from "./mappers";
+import { filterRelevant, mapEverJobsResponse } from "./mappers";
 import type { TailorCVJobSearchResult } from "./types";
 
 export class EverJobsClientError extends Error {
@@ -48,6 +48,10 @@ export async function searchJobs(
     paginate: "true",
     page: String(page),
     page_size: String(pageSize),
+    // Ever Jobs signals: drop duplicates across sources, and say whether each offer is live and legitimate.
+    dedup: "true",
+    liveness: "true",
+    legitimacy: "true",
   });
 
   try {
@@ -67,6 +71,9 @@ export async function searchJobs(
           country: config.defaultCountry,
           descriptionFormat: "markdown",
           siteType,
+          ...(input.hoursOld ? { hoursOld: input.hoursOld } : {}),
+          ...(input.careerLevels?.length ? { careerLevels: input.careerLevels } : {}),
+          ...(input.excludeTitleTerms?.length ? { excludeTitleTerms: input.excludeTitleTerms } : {}),
         }),
         cache: "no-store",
         signal: controller.signal,
@@ -84,7 +91,8 @@ export async function searchJobs(
       throw new EverJobsClientError("Ever Jobs response validation failed", 502);
     }
 
-    return mapEverJobsResponse(parsed.data);
+    const result = mapEverJobsResponse(parsed.data);
+    return { ...result, jobs: filterRelevant(result.jobs, input.searchTerm) };
   } catch (error) {
     if (error instanceof EverJobsClientError) {
       throw error;

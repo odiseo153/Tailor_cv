@@ -7,10 +7,21 @@ import { useI18n } from "@/app/context/I18nContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { TailorCVJob } from "@/lib/ever-jobs/types";
 
 type JobResultCardProps = {
   job: TailorCVJob;
+  selected: boolean;
+  onToggleSelected: () => void;
+};
+
+const SIGNAL_STYLES: Record<string, string> = {
+  active: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  verified: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  likely: "bg-sky-50 text-sky-700 border-sky-200",
+  expired: "bg-red-50 text-red-700 border-red-200",
+  uncertain: "bg-amber-50 text-amber-700 border-amber-200",
 };
 
 function JobLogo({ companyName, logoUrl }: { companyName: string | null; logoUrl: string | null }) {
@@ -41,7 +52,8 @@ function JobLogo({ companyName, logoUrl }: { companyName: string | null; logoUrl
   );
 }
 
-export default function JobResultCard({ job }: JobResultCardProps) {
+export default function JobResultCard({ job, selected, onToggleSelected }: JobResultCardProps) {
+  const canSelect = (job.description ?? "").trim().length >= 20;
   const { locale, t } = useI18n();
 
   const formattedDate = useMemo(() => {
@@ -63,10 +75,18 @@ export default function JobResultCard({ job }: JobResultCardProps) {
   }, [job.postedAt, locale]);
 
   return (
-    <Card className="border-slate-200 shadow-sm transition-shadow hover:shadow-md">
+    <Card className={`shadow-sm transition-shadow hover:shadow-md ${selected ? "border-primary ring-1 ring-primary" : "border-slate-200"}`}>
       <CardContent className="p-6">
         <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
           <div className="flex min-w-0 gap-4">
+            <div className="pt-3" title={canSelect ? undefined : t("job_search.select.no_description")}>
+              <Checkbox
+                checked={selected}
+                disabled={!canSelect}
+                onCheckedChange={onToggleSelected}
+                aria-label={`${t("job_search.select.select")}: ${job.title}`}
+              />
+            </div>
             <JobLogo companyName={job.companyName} logoUrl={job.logoUrl} />
             <div className="min-w-0 space-y-3">
               <div className="space-y-1">
@@ -92,6 +112,23 @@ export default function JobResultCard({ job }: JobResultCardProps) {
                   </Badge>
                 ) : null}
                 {job.source ? <Badge variant="outline">{job.source}</Badge> : null}
+                {job.signals?.careerLevel ? (
+                  <Badge variant="outline">{t(`job_search.levels.${job.signals.careerLevel}`)}</Badge>
+                ) : null}
+                {job.signals?.liveness ? (
+                  <Badge variant="outline" className={SIGNAL_STYLES[job.signals.liveness]}>
+                    {t(`job_search.signals.${job.signals.liveness === "uncertain" ? "uncertain_live" : job.signals.liveness}`)}
+                  </Badge>
+                ) : null}
+                {job.signals?.legitimacy ? (
+                  <Badge
+                    variant="outline"
+                    className={SIGNAL_STYLES[job.signals.legitimacy]}
+                    title={job.signals.legitimacyReasons.join(" ")}
+                  >
+                    {t(`job_search.signals.${job.signals.legitimacy === "uncertain" ? "uncertain_legit" : job.signals.legitimacy}`)}
+                  </Badge>
+                ) : null}
               </div>
 
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">

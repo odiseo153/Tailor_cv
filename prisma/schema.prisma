@@ -35,6 +35,8 @@ model User {
   cvHistories       cv_histories[]
   favoriteTemplates UserFavoriteTemplate[]
   cvTemplates       cv_templates[]
+  jobPostings       JobPosting[]
+  tasks             Task[]
 }
 
 model WorkExperience {
@@ -108,6 +110,8 @@ model CvPreferences {
   showPhoto      Boolean  @default(true)
   showContact    Boolean  @default(true)
   showSocial     Boolean  @default(true)
+  // Job pipeline: also have an AI reviewer score each generated application (costs one call).
+  pipelineAiReview Boolean @default(false)
   pageSize       String   @default("a4")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -125,11 +129,17 @@ model cv_histories {
   offer          String        @db.Text
   cv_template_id String?
   cv_template    cv_templates? @relation(fields: [cv_template_id], references: [id], onDelete: SetNull)
+  jobPostingId   String?
+  jobPosting     JobPosting?   @relation(fields: [jobPostingId], references: [id], onDelete: SetNull)
+  coverLetterHtml String?      @db.Text
+  // Deterministic checks of this CV (keyword coverage, unsupported claims) and the optional AI review.
+  checks         Json?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
   @@index([userId, status])
   @@index([userId, createdAt])
+  @@index([jobPostingId])
 }
 
 model cv_templates {
@@ -158,3 +168,59 @@ model UserFavoriteTemplate {
 }
 
 
+
+// A job offer the user saved from a search (or by URL), with its evaluation and application status.
+model JobPosting {
+  id               String         @id @default(uuid())
+  userId           String
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url              String
+  title            String
+  company          String?
+  location         String?
+  isRemote         Boolean        @default(false)
+  source           String?
+  salary           String?
+  postedAt         String?
+  description      String         @db.Text
+  // Ever Jobs signals: liveness, legitimacy, careerLevel, logoUrl.
+  signals          Json?
+  // new | selected | applied | interview | offer | rejected | discarded
+  status           String         @default("new")
+  fitScore         Int?
+  fitData          Json?
+  jobAnalysis      Json?
+  wantsCoverLetter Boolean        @default(false)
+  appliedAt        DateTime?
+  notes            String?        @db.Text
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  cvs              cv_histories[]
+  tasks            Task[]
+
+  @@unique([userId, url])
+  @@index([userId, status])
+}
+
+// Background work for the job pipeline, run by the in-process worker (src/lib/pipeline/worker.ts).
+model Task {
+  id           String      @id @default(uuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobPostingId String?
+  jobPosting   JobPosting? @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+  // evaluate | generate | analyze
+  kind         String
+  // queued | running | done | failed
+  state        String      @default("queued")
+  payload      Json?
+  error        String?     @db.Text
+  attempts     Int         @default(0)
+  runAfter     DateTime    @default(now())
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  createdAt    DateTime    @default(now())
+
+  @@index([state, runAfter])
+  @@index([jobPostingId, kind])
+}

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BriefcaseBusiness, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { BriefcaseBusiness, ListChecks, Loader2, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import { useI18n } from "@/app/context/I18nContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -25,6 +27,9 @@ type JobSearchFormValues = {
   isRemote: boolean;
   pageSize: number;
   sites: string[];
+  hoursOld: number;
+  careerLevels: string[];
+  excludeTitleTerms: string;
 };
 
 const initialPagination: JobSearchPagination = {
@@ -69,7 +74,13 @@ export default function JobSearchSection({
     isRemote: false,
     pageSize: initialPageSize,
     sites: initialSites,
+    hoursOld: 0,
+    careerLevels: [],
+    excludeTitleTerms: "",
   });
+  const [selectedUrls, setSelectedUrls] = useState<Set<string>>(new Set());
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [status, setStatus] = useState<SearchState>("idle");
   const [jobs, setJobs] = useState<TailorCVJob[]>([]);
   const [pagination, setPagination] = useState<JobSearchPagination>(initialPagination);
@@ -114,6 +125,17 @@ export default function JobSearchSection({
       page,
       pageSize: formValues.pageSize,
       sites: formValues.sites,
+      ...(formValues.hoursOld ? { hoursOld: formValues.hoursOld } : {}),
+      ...(formValues.careerLevels.length ? { careerLevels: formValues.careerLevels } : {}),
+      ...(formValues.excludeTitleTerms.trim()
+        ? {
+            excludeTitleTerms: formValues.excludeTitleTerms
+              .split(",")
+              .map((term) => term.trim())
+              .filter(Boolean)
+              .slice(0, 20),
+          }
+        : {}),
     };
 
     if (payload.searchTerm.length < 2) {
@@ -136,6 +158,8 @@ export default function JobSearchSection({
     } else {
       setStatus("loading");
       setJobs([]);
+      setSelectedUrls(new Set());
+      setSaveMessage(null);
       setPagination({
         ...initialPagination,
         pageSize: formValues.pageSize,
@@ -171,6 +195,57 @@ export default function JobSearchSection({
       }
     } finally {
       setIsLoadingMore(false);
+    }
+  };
+
+  const toggleSelected = (job: TailorCVJob) => {
+    setSelectedUrls((current) => {
+      const next = new Set(current);
+      if (next.has(job.jobUrl)) next.delete(job.jobUrl);
+      else next.add(job.jobUrl);
+      return next;
+    });
+  };
+
+  const selectableJobs = jobs.filter((job) => (job.description ?? "").trim().length >= 20);
+
+  const saveSelected = async () => {
+    const chosen = jobs.filter((job) => selectedUrls.has(job.jobUrl));
+    if (!chosen.length) return;
+    setIsSaving(true);
+    setSaveMessage(null);
+    try {
+      const response = await fetch("/api/job-postings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          evaluate: true,
+          jobs: chosen.map((job) => ({
+            jobUrl: job.jobUrl,
+            title: job.title,
+            companyName: job.companyName,
+            locationLabel: job.locationLabel,
+            isRemote: job.isRemote,
+            source: job.source,
+            salaryLabel: job.salaryLabel,
+            postedAt: job.postedAt,
+            description: job.description,
+            signals: { ...job.signals, logoUrl: job.logoUrl },
+          })),
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload?.error || t("job_search.states.error"));
+      setSaveMessage(
+        t("job_search.select.saved")
+          .replace("{saved}", String(payload.saved))
+          .replace("{queued}", String(payload.queued)),
+      );
+      setSelectedUrls(new Set());
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? error.message : String(error));
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -324,11 +399,47 @@ export default function JobSearchSection({
                   description={errorMessage}
                 />
               ) : null}
+              <div className="sticky top-20 z-10 flex flex-col gap-3 rounded-2xl border border-primary/20 bg-white/95 px-5 py-4 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  <span className="font-medium text-slate-900">
+                    {t("job_search.select.selected_count").replace("{count}", String(selectedUrls.size))}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedUrls(new Set(selectableJobs.map((job) => job.jobUrl)))}
+                  >
+                    {t("job_search.select.select_all")}
+                  </Button>
+                  {selectedUrls.size ? (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedUrls(new Set())}>
+                      {t("job_search.select.clear")}
+                    </Button>
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {saveMessage ? (
+                    <span className="text-sm text-slate-600">
+                      {saveMessage}{" "}
+                      <Link href="/postulaciones" className="font-medium text-primary underline">
+                        {t("job_search.select.go_to_applications")}
+                      </Link>
+                    </span>
+                  ) : null}
+                  <Button type="button" onClick={saveSelected} disabled={!selectedUrls.size || isSaving}>
+                    {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ListChecks className="h-4 w-4" />}
+                    {isSaving ? t("job_search.select.saving") : t("job_search.select.save_evaluate")}
+                  </Button>
+                </div>
+              </div>
               <JobResultsList
                 jobs={jobs}
                 pagination={pagination}
                 isLoadingMore={isLoadingMore}
                 onLoadMore={onLoadMore}
+                selectedUrls={selectedUrls}
+                onToggleSelected={toggleSelected}
                 t={t}
               />
             </>

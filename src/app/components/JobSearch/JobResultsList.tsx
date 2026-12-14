@@ -11,6 +11,8 @@ type JobResultsListProps = {
   pagination: JobSearchPagination;
   isLoadingMore: boolean;
   onLoadMore: () => void;
+  selectedUrls: Set<string>;
+  onToggleSelected: (job: TailorCVJob) => void;
   t: (key: string) => string;
 };
 
@@ -19,6 +21,8 @@ export default function JobResultsList({
   pagination,
   isLoadingMore,
   onLoadMore,
+  selectedUrls,
+  onToggleSelected,
   t,
 }: JobResultsListProps) {
   return (
@@ -44,7 +48,12 @@ export default function JobResultsList({
 
       <div className="space-y-4">
         {jobs.map((job) => (
-          <JobResultCard key={`${job.id}-${job.jobUrl}`} job={job} />
+          <JobResultCard
+            key={`${job.id}-${job.jobUrl}`}
+            job={job}
+            selected={selectedUrls.has(job.jobUrl)}
+            onToggleSelected={() => onToggleSelected(job)}
+          />
         ))}
       </div>
 

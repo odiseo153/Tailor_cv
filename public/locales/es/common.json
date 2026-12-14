@@ -15,7 +15,8 @@
     "contact": "Contáctanos",
     "close_menu": "Cerrar menú",
     "open_menu": "Abrir menú",
-    "account_access": "Acceso a tu cuenta"
+    "account_access": "Acceso a tu cuenta",
+    "applications": "Postulaciones"
   },
   "footer": {
     "description": "Crea tu CV perfecto en minutos. Sube tu oferta laboral, personaliza tu plantilla y destaca profesionalmente.",
@@ -612,7 +613,15 @@
       "results_placeholder": "Selecciona una cantidad",
       "sources_label": "Fuentes",
       "sources_hint": "Elige las fuentes de empleo que quieres consultar desde TailorCV.",
-      "submit": "Buscar trabajo"
+      "submit": "Buscar trabajo",
+      "posted_within_label": "Publicadas en",
+      "posted_any": "Cualquier fecha",
+      "posted_days": "Últimos {days} días",
+      "levels_label": "Nivel",
+      "levels_hint": "Déjalo vacío para todos los niveles.",
+      "exclude_label": "Excluir títulos con",
+      "exclude_placeholder": "senior, lead*, intern",
+      "exclude_hint": "Palabras separadas por comas; * acepta cualquier final."
     },
     "states": {
       "idle_title": "Listo para buscar",
@@ -630,7 +639,7 @@
       "search_term": "Escribe al menos 2 caracteres para buscar vacantes.",
       "sites": "Selecciona al menos una fuente antes de buscar."
     },
-"results": {
+    "results": {
       "summary": "{count} vacantes encontradas",
       "page_summary": "Página {currentPage} de {totalPages}",
       "load_more": "Cargar más",
@@ -638,6 +647,37 @@
       "view_offer": "Ver oferta",
       "company_fallback": "Empresa no especificada",
       "remote_badge": "Remoto"
+    },
+    "levels": {
+      "internship": "Pasantía",
+      "new_grad": "Recién graduado",
+      "entry": "Inicial",
+      "mid": "Intermedio",
+      "senior": "Senior",
+      "staff": "Staff",
+      "principal": "Principal",
+      "manager": "Manager",
+      "director": "Director",
+      "executive": "Ejecutivo"
+    },
+    "signals": {
+      "active": "Activa",
+      "expired": "Cerrada",
+      "uncertain_live": "Sin verificar",
+      "verified": "Verificada",
+      "likely": "Parece legítima",
+      "uncertain_legit": "Revisa legitimidad"
+    },
+    "select": {
+      "select": "Seleccionar",
+      "selected_count": "{count} seleccionadas",
+      "select_all": "Seleccionar todas",
+      "clear": "Limpiar",
+      "save_evaluate": "Guardar y evaluar",
+      "saving": "Guardando...",
+      "saved": "{saved} ofertas guardadas, {queued} en evaluación.",
+      "go_to_applications": "Ir a Postulaciones",
+      "no_description": "Sin descripción: no se puede evaluar"
     }
   },
   "video": {
@@ -698,5 +738,96 @@
   "ai_errors": {
     "no_credits_title": "Sin créditos de IA",
     "no_credits": "{provider} no tiene créditos disponibles. Recarga saldo en tu cuenta de {provider} o elige otro proveedor en \"Modelo de IA\"."
+  },
+  "applications": {
+    "nav": "Postulaciones",
+    "title": "Postulaciones",
+    "subtitle": "Tus ofertas guardadas: encaje, el CV y la carta de cada una, y en qué punto está cada postulación.",
+    "empty_title": "Aún no hay ofertas",
+    "empty_description": "Busca trabajos, selecciona los que te interesan y guárdalos para evaluarlos aquí.",
+    "search_jobs": "Buscar trabajo",
+    "refresh": "Actualizar",
+    "ai_review": "Revisión con IA de cada postulación",
+    "ai_review_hint": "Una llamada de IA extra por CV: puntuación de un panel de selección y correcciones.",
+    "filter_all": "Todas",
+    "columns": {
+      "offer": "Oferta",
+      "fit": "Encaje",
+      "letter": "Carta",
+      "cv": "CV",
+      "status": "Estado"
+    },
+    "fit_pending": "Evaluando...",
+    "fit_none": "Sin evaluar",
+    "letter_suggested": "Sugerida",
+    "template": "Plantilla",
+    "template_default": "Plantilla por defecto",
+    "generate": "Generar CV para {count}",
+    "generating": "Encolando...",
+    "generate_queued": "{queued} CV en cola. Aparecerán aquí al terminar.",
+    "evaluate_again": "Evaluar de nuevo",
+    "delete": "Eliminar",
+    "delete_confirm": "¿Eliminar esta oferta? Sus CV se quedan en tu historial.",
+    "open_offer": "Abrir oferta",
+    "verify_link": "Verificar enlace",
+    "verifying": "Verificando...",
+    "details": "Detalles",
+    "back": "Volver a Postulaciones",
+    "task": {
+      "evaluate": "Evaluando",
+      "generate": "Generando CV",
+      "analyze": "Revisando CV",
+      "queued": "en cola",
+      "running": "en curso",
+      "failed": "falló"
+    },
+    "status": {
+      "new": "Nueva",
+      "selected": "Seleccionada",
+      "applied": "Postulado",
+      "interview": "Entrevista",
+      "offer": "Oferta recibida",
+      "rejected": "Rechazado",
+      "discarded": "Descartada"
+    },
+    "detail": {
+      "fit": "Evaluación de encaje",
+      "strengths": "Fortalezas",
+      "gaps": "Brechas",
+      "letter_reason": "Carta de presentación",
+      "injection": "Esta oferta contiene texto que intenta dar órdenes a la IA: {flags}. Se trató como datos.",
+      "description": "Oferta",
+      "cv": "CV",
+      "letter": "Carta de presentación",
+      "no_cv": "Aún no hay CV. Selecciona la oferta en Postulaciones y genéralo.",
+      "no_letter": "Este CV no tiene carta de presentación.",
+      "edit": "Editar",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "saved": "Guardado. Revisando de nuevo...",
+      "download_pdf": "Descargar PDF",
+      "checks": "Revisiones",
+      "checks_pending": "Revisando...",
+      "keywords": "Cobertura de palabras clave",
+      "matched": "En el CV",
+      "missing_supported": "Respaldadas por tu perfil pero ausentes",
+      "keyword_gaps": "No están en tu perfil (no las afirmes)",
+      "claims": "Datos que no aparecen en tu perfil",
+      "claims_clean": "Todas las cifras, certificaciones y años están en tu perfil.",
+      "review": "Revisión con IA",
+      "review_verdict": {
+        "send": "Lista para enviar",
+        "fix_first": "Corregir antes",
+        "dont_send": "No enviar"
+      },
+      "fixes": "Correcciones",
+      "fabrications": "Afirmaciones sin respaldo",
+      "notes": "Notas",
+      "notes_placeholder": "Contactos, fechas de entrevista, salario...",
+      "applied_on": "Postulado el {date}",
+      "link_check": "Enlace: {state}",
+      "versions": "Versión",
+      "signals": "Señales"
+    }
   }
 }
