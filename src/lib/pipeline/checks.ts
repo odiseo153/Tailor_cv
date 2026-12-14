@@ -165,3 +165,18 @@ export function runCvChecks(
     checkedAt: new Date().toISOString(),
   };
 }
+
+/**
+ * The job description in an offer's web page. Uses the known description blocks of the big
+ * job boards when present (LinkedIn, Greenhouse, Lever, Workable), else the page's main text.
+ */
+export function extractOfferText(html: string): string {
+  const block =
+    html.match(/<div[^>]*class="[^"]*show-more-less-html__markup[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<button/i)?.[1] ??
+    html.match(/<div[^>]*class="[^"]*description__text[^"]*"[^>]*>([\s\S]*?)<\/section>/i)?.[1] ??
+    html.match(/<div[^>]*(?:id="content"|class="[^"]*(?:job-description|posting-page|section-wrapper)[^"]*")[^>]*>([\s\S]*)/i)?.[1] ??
+    html.match(/<main[^>]*>([\s\S]*?)<\/main>/i)?.[1] ??
+    html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ??
+    html;
+  return htmlToText(block.replace(/<(nav|header|footer|form|svg|noscript)[\s\S]*?<\/\1>/gi, " ")).slice(0, 15_000);
+}

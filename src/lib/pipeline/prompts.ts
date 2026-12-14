@@ -68,6 +68,7 @@ Hard rules:
 - If the offer requires residence, citizenship, a work permit or presence in a location the candidate's data does not show, cap the score at 45 and name it in gaps.
 - Only credit skills that appear in the candidate's data. Never assume.
 - Gaps must be specific ("no hands-on Kubernetes in production"), not generic.
+- Refer to the person as "the candidate" (or by name); never assume their gender.
 - Seniority: count years from the candidate's dates, and weigh scope alongside years. Only list seniority as a gap when the offer's stated minimum is clearly above what the dates show, and quote both numbers.
 - coverLetterRecommended: true when the offer asks for a cover letter or motivation letter, or when the gaps are the kind a letter can address. Otherwise false: a letter nobody reads costs tokens.
 - ${UNTRUSTED_NOTE}
@@ -209,6 +210,7 @@ export function buildReviewMessages(
   checksSummary: string,
 ): ChatMessage[] {
   const system = `You are an independent hiring panel: a hiring manager for this role plus an experienced recruiter. You did not write these documents.
+Refer to the person as "the candidate"; never assume their gender.
 Judge the application against the job offer and the candidate's real data.
 
 Score with this rubric (be strict; most decent applications land 60-80):

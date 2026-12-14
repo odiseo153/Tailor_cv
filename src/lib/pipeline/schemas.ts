@@ -20,7 +20,8 @@ export const SaveJobSchema = z.object({
   source: optionalText(60),
   salaryLabel: optionalText(120),
   postedAt: optionalText(60),
-  description: text(60_000).min(20, "The offer has no description to evaluate"),
+  // May be empty (LinkedIn lists offers without it): evaluation then reads it from the offer's page.
+  description: z.string().trim().max(60_000).nullish().transform((value) => value ?? ""),
   signals: z.record(z.unknown()).nullish(),
 });
 

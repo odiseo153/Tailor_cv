@@ -603,7 +603,7 @@
       "location_placeholder": "Remote, Madrid, Santo Domingo...",
       "remote_label": "仅限远程",
       "remote_hint": "优先查看明确支持远程的职位。",
-      "results_label": "每次搜索结果数",
+      "results_label": "每页结果",
       "results_placeholder": "选择数量",
       "sources_label": "来源",
       "sources_hint": "选择 TailorCV 要查询的招聘来源。",
@@ -671,7 +671,13 @@
       "saving": "Saving...",
       "saved": "{saved} offers saved, {queued} being evaluated.",
       "go_to_applications": "Go to Applications",
-      "no_description": "No description: cannot be evaluated"
+      "no_description": "No description",
+      "no_description_hint": "TailorCV reads it from the offer's page when it evaluates it."
+    },
+    "pagination": {
+      "label": "Result pages",
+      "previous": "Previous page",
+      "next": "Next page"
     }
   },
   "ai_errors": {

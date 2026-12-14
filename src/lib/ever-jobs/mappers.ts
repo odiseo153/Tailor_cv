@@ -152,3 +152,22 @@ export function filterRelevant<T extends { title: string; description: string | 
     return patterns.some((pattern) => pattern.test(text));
   });
 }
+
+/**
+ * LinkedIn lists one remote role once per city. Keeps the first offer of each company and
+ * title (preferring one with a description) and notes how many places it was listed in.
+ */
+export function collapseReposts<T extends { title: string; companyName: string | null; locationLabel: string | null; description: string | null }>(jobs: T[]): T[] {
+  const fold = (text: string | null) => (text ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+  const groups = new Map<string, T[]>();
+  for (const job of jobs) {
+    const key = `${fold(job.companyName)}|${fold(job.title)}`;
+    groups.set(key, [...(groups.get(key) ?? []), job]);
+  }
+  return [...groups.values()].map((group) => {
+    const best = group.find((job) => (job.description ?? "").trim().length >= 200) ?? group[0];
+    if (group.length === 1) return best;
+    const countries = [...new Set(group.map((job) => job.locationLabel?.split(",").pop()?.trim()).filter(Boolean))];
+    return { ...best, locationLabel: `${countries.slice(0, 4).join(", ")}${countries.length > 4 ? "…" : ""} (${group.length})` };
+  });
+}

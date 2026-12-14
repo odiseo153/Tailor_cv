@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BriefcaseBusiness, ListChecks, Loader2, ShieldCheck } from "lucide-react";
+import { ListChecks, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { useI18n } from "@/app/context/I18nContext";
-import { Card, CardContent } from "@/components/ui/card";
 import type {
   JobSearchPagination,
   TailorCVJob,
@@ -78,7 +77,7 @@ export default function JobSearchSection({
     careerLevels: [],
     excludeTitleTerms: "",
   });
-  const [selectedUrls, setSelectedUrls] = useState<Set<string>>(new Set());
+  const [selectedJobs, setSelectedJobs] = useState<Map<string, TailorCVJob>>(new Map());
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [status, setStatus] = useState<SearchState>("idle");
@@ -93,23 +92,8 @@ export default function JobSearchSection({
   const isSubmitting = status === "loading";
   const isSearchDisabled = availabilityState !== "available";
 
-  const heroStats = useMemo(
-    () => [
-      {
-        icon: BriefcaseBusiness,
-        value: t("job_search.hero.curated_sources_value"),
-        label: t("job_search.hero.curated_sources_label"),
-      },
-      {
-        icon: ShieldCheck,
-        value: t("job_search.hero.secure_proxy_value"),
-        label: t("job_search.hero.secure_proxy_label"),
-      },
-    ],
-    [t],
-  );
-
-  const performSearch = async (page: number, append = false) => {
+  /** A new search starts over; moving between pages keeps the selection. */
+  const performSearch = async (page: number, newSearch = true) => {
     if (availabilityState !== "available") {
       setStatus("error");
       setErrorMessage(
@@ -153,12 +137,12 @@ export default function JobSearchSection({
     setValidationMessage(null);
     setErrorMessage(null);
 
-    if (append) {
+    if (!newSearch) {
       setIsLoadingMore(true);
     } else {
       setStatus("loading");
       setJobs([]);
-      setSelectedUrls(new Set());
+      setSelectedJobs(new Map());
       setSaveMessage(null);
       setPagination({
         ...initialPagination,
@@ -176,18 +160,17 @@ export default function JobSearchSection({
       });
       const result = await parseResponse(response, t);
 
-      setJobs((currentJobs) =>
-        append ? [...currentJobs, ...result.jobs] : result.jobs,
-      );
+      setJobs(result.jobs);
       setPagination(result.pagination);
-      setStatus(result.jobs.length > 0 || append ? "success" : "empty");
+      setStatus(result.jobs.length > 0 ? "success" : "empty");
+      if (!newSearch) window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
           : t("job_search.states.error");
 
-      if (append) {
+      if (!newSearch) {
         setErrorMessage(message);
       } else {
         setStatus("error");
@@ -199,18 +182,16 @@ export default function JobSearchSection({
   };
 
   const toggleSelected = (job: TailorCVJob) => {
-    setSelectedUrls((current) => {
-      const next = new Set(current);
+    setSelectedJobs((current) => {
+      const next = new Map(current);
       if (next.has(job.jobUrl)) next.delete(job.jobUrl);
-      else next.add(job.jobUrl);
+      else next.set(job.jobUrl, job);
       return next;
     });
   };
 
-  const selectableJobs = jobs.filter((job) => (job.description ?? "").trim().length >= 20);
-
   const saveSelected = async () => {
-    const chosen = jobs.filter((job) => selectedUrls.has(job.jobUrl));
+    const chosen = [...selectedJobs.values()];
     if (!chosen.length) return;
     setIsSaving(true);
     setSaveMessage(null);
@@ -241,7 +222,7 @@ export default function JobSearchSection({
           .replace("{saved}", String(payload.saved))
           .replace("{queued}", String(payload.queued)),
       );
-      setSelectedUrls(new Set());
+      setSelectedJobs(new Map());
     } catch (error) {
       setSaveMessage(error instanceof Error ? error.message : String(error));
     } finally {
@@ -250,15 +231,12 @@ export default function JobSearchSection({
   };
 
   const onSearch = () => {
-    void performSearch(1, false);
+    void performSearch(1, true);
   };
 
-  const onLoadMore = () => {
-    if (!pagination.nextPage || isLoadingMore) {
-      return;
-    }
-
-    void performSearch(pagination.nextPage, true);
+  const onPageChange = (page: number) => {
+    if (isLoadingMore || page === pagination.currentPage) return;
+    void performSearch(page, false);
   };
 
   useEffect(() => {
@@ -303,43 +281,6 @@ export default function JobSearchSection({
 
   return (
     <div className="space-y-8">
-      <section className="rounded-[2rem] bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.18),_transparent_38%),linear-gradient(135deg,_#0f172a_0%,_#1e293b_55%,_#334155_100%)] px-6 py-10 text-white shadow-xl shadow-slate-300/60 sm:px-10">
-        <div className="grid gap-10 lg:grid-cols-[1.45fr_0.85fr] lg:items-end">
-          <div className="space-y-5">
-            <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-4 py-1 text-sm font-medium text-slate-100">
-              {t("job_search.hero.badge")}
-            </span>
-            <div className="space-y-3">
-              <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
-                {t("job_search.hero.title")}
-              </h1>
-              <p className="max-w-2xl text-base leading-7 text-slate-200 sm:text-lg">
-                {t("job_search.hero.description")}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            {heroStats.map((item) => (
-              <Card
-                key={item.label}
-                className="border-white/10 bg-white/10 text-white shadow-none backdrop-blur"
-              >
-                <CardContent className="flex items-start gap-3 p-5">
-                  <div className="rounded-xl bg-white/10 p-2">
-                    <item.icon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-xl font-semibold">{item.value}</p>
-                    <p className="text-sm text-slate-200">{item.label}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="grid gap-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start">
         <div className="lg:sticky lg:top-24">
           <JobSearchForm
@@ -402,18 +343,24 @@ export default function JobSearchSection({
               <div className="sticky top-20 z-10 flex flex-col gap-3 rounded-2xl border border-primary/20 bg-white/95 px-5 py-4 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                   <span className="font-medium text-slate-900">
-                    {t("job_search.select.selected_count").replace("{count}", String(selectedUrls.size))}
+                    {t("job_search.select.selected_count").replace("{count}", String(selectedJobs.size))}
                   </span>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => setSelectedUrls(new Set(selectableJobs.map((job) => job.jobUrl)))}
+                    onClick={() =>
+                      setSelectedJobs((current) => {
+                        const next = new Map(current);
+                        for (const job of jobs) next.set(job.jobUrl, job);
+                        return next;
+                      })
+                    }
                   >
                     {t("job_search.select.select_all")}
                   </Button>
-                  {selectedUrls.size ? (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedUrls(new Set())}>
+                  {selectedJobs.size ? (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedJobs(new Map())}>
                       {t("job_search.select.clear")}
                     </Button>
                   ) : null}
@@ -427,7 +374,7 @@ export default function JobSearchSection({
                       </Link>
                     </span>
                   ) : null}
-                  <Button type="button" onClick={saveSelected} disabled={!selectedUrls.size || isSaving}>
+                  <Button type="button" onClick={saveSelected} disabled={!selectedJobs.size || isSaving}>
                     {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ListChecks className="h-4 w-4" />}
                     {isSaving ? t("job_search.select.saving") : t("job_search.select.save_evaluate")}
                   </Button>
@@ -436,9 +383,9 @@ export default function JobSearchSection({
               <JobResultsList
                 jobs={jobs}
                 pagination={pagination}
-                isLoadingMore={isLoadingMore}
-                onLoadMore={onLoadMore}
-                selectedUrls={selectedUrls}
+                isLoadingPage={isLoadingMore}
+                onPageChange={onPageChange}
+                selectedUrls={new Set(selectedJobs.keys())}
                 onToggleSelected={toggleSelected}
                 t={t}
               />

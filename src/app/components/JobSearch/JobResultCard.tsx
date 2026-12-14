@@ -53,7 +53,7 @@ function JobLogo({ companyName, logoUrl }: { companyName: string | null; logoUrl
 }
 
 export default function JobResultCard({ job, selected, onToggleSelected }: JobResultCardProps) {
-  const canSelect = (job.description ?? "").trim().length >= 20;
+  const hasDescription = (job.description ?? "").trim().length >= 200;
   const { locale, t } = useI18n();
 
   const formattedDate = useMemo(() => {
@@ -79,10 +79,9 @@ export default function JobResultCard({ job, selected, onToggleSelected }: JobRe
       <CardContent className="p-6">
         <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
           <div className="flex min-w-0 gap-4">
-            <div className="pt-3" title={canSelect ? undefined : t("job_search.select.no_description")}>
+            <div className="pt-3">
               <Checkbox
                 checked={selected}
-                disabled={!canSelect}
                 onCheckedChange={onToggleSelected}
                 aria-label={`${t("job_search.select.select")}: ${job.title}`}
               />
@@ -112,6 +111,11 @@ export default function JobResultCard({ job, selected, onToggleSelected }: JobRe
                   </Badge>
                 ) : null}
                 {job.source ? <Badge variant="outline">{job.source}</Badge> : null}
+                {!hasDescription ? (
+                  <Badge variant="outline" className="border-slate-200 text-slate-500" title={t("job_search.select.no_description_hint")}>
+                    {t("job_search.select.no_description")}
+                  </Badge>
+                ) : null}
                 {job.signals?.careerLevel ? (
                   <Badge variant="outline">{t(`job_search.levels.${job.signals.careerLevel}`)}</Badge>
                 ) : null}

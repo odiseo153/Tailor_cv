@@ -607,10 +607,10 @@
       "search_term_label": "Search term",
       "search_term_placeholder": "Frontend developer, software engineer, designer...",
       "location_label": "Location",
-      "location_placeholder": "Remote, Madrid, Santo Domingo...",
+      "location_placeholder": "Latin America (default)",
       "remote_label": "Remote only",
       "remote_hint": "Prioritize roles that explicitly support remote work.",
-      "results_label": "Results per search",
+      "results_label": "Results per page",
       "results_placeholder": "Select amount",
       "sources_label": "Sources",
       "sources_hint": "Pick the job sources you want TailorCV to query.",
@@ -678,7 +678,13 @@
       "saving": "Saving...",
       "saved": "{saved} offers saved, {queued} being evaluated.",
       "go_to_applications": "Go to Applications",
-      "no_description": "No description: cannot be evaluated"
+      "no_description": "No description",
+      "no_description_hint": "TailorCV reads it from the offer's page when it evaluates it."
+    },
+    "pagination": {
+      "label": "Result pages",
+      "previous": "Previous page",
+      "next": "Next page"
     }
   },
   "video": {

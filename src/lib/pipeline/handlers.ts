@@ -8,7 +8,8 @@ import { detectInjection } from "@/lib/untrusted";
 import { SUPPORTED_LANGUAGES } from "@/app/utils/language-helper";
 import { buildGenerateCVSystemPrompt, buildGenerateCVUserPrompt } from "@/app/utils/cv-prompts";
 import { loadCandidate, PermanentError } from "./candidate";
-import { htmlToText, runCvChecks, type CvChecks } from "./checks";
+import { extractOfferText, htmlToText, runCvChecks, type CvChecks } from "./checks";
+import { fetchPublicPage } from "@/lib/safe-fetch";
 import {
   buildFitMessages,
   buildLetterMessages,
@@ -33,7 +34,25 @@ async function ownedPosting(task: Task): Promise<JobPosting> {
   return posting;
 }
 
-async function evaluatePosting(posting: JobPosting, candidate: unknown) {
+/** Offers saved without a description get it from their page before anything reads them. */
+async function ensureDescription(posting: JobPosting): Promise<JobPosting> {
+  if (posting.description.trim().length >= 200) return posting;
+  let text = "";
+  try {
+    const page = await fetchPublicPage(posting.url, 15_000);
+    if (page.status >= 200 && page.status < 300) text = extractOfferText(page.text);
+  } catch {
+    // Reported below as a missing description.
+  }
+  if (text.length < 200) {
+    if (posting.description.trim().length >= 20) return posting;
+    throw new PermanentError("The offer has no description and its page could not be read. Open the offer to check it.");
+  }
+  return prisma.jobPosting.update({ where: { id: posting.id }, data: { description: text } });
+}
+
+async function evaluatePosting(original: JobPosting, candidate: unknown) {
+  const posting = await ensureDescription(original);
   const model = pipelineModel("evaluate");
   let fit: FitResult | null = null;
   const reply = await completeChat(buildFitMessages(posting, candidate), {

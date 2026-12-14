@@ -606,10 +606,10 @@
       "search_term_label": "Término de búsqueda",
       "search_term_placeholder": "Frontend developer, software engineer, designer...",
       "location_label": "Ubicación",
-      "location_placeholder": "Remote, Madrid, Santo Domingo...",
+      "location_placeholder": "Latinoamérica (por defecto)",
       "remote_label": "Solo remoto",
       "remote_hint": "Prioriza vacantes que indiquen trabajo remoto de forma explícita.",
-      "results_label": "Resultados por búsqueda",
+      "results_label": "Resultados por página",
       "results_placeholder": "Selecciona una cantidad",
       "sources_label": "Fuentes",
       "sources_hint": "Elige las fuentes de empleo que quieres consultar desde TailorCV.",
@@ -677,7 +677,13 @@
       "saving": "Guardando...",
       "saved": "{saved} ofertas guardadas, {queued} en evaluación.",
       "go_to_applications": "Ir a Postulaciones",
-      "no_description": "Sin descripción: no se puede evaluar"
+      "no_description": "Sin descripción",
+      "no_description_hint": "TailorCV la lee de la página de la oferta al evaluarla."
+    },
+    "pagination": {
+      "label": "Páginas de resultados",
+      "previous": "Página anterior",
+      "next": "Página siguiente"
     }
   },
   "video": {

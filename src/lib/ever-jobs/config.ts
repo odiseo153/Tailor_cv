@@ -43,6 +43,12 @@ export const everJobsConfig = {
     EVER_JOBS_MAX_PAGE_SIZE,
   ),
   allowedSites,
+  /** Where to search when the user gives no location ("Latin America" covers every LATAM country on LinkedIn). */
+  defaultLocations: (process.env.EVER_JOBS_DEFAULT_LOCATIONS ?? "Latin America")
+    .split(";")
+    .map((location) => location.trim())
+    .filter(Boolean)
+    .slice(0, 10),
   defaultSites: EVER_JOBS_DEFAULT_SELECTED_SITES.filter((site) =>
     allowedSites.includes(site),
   ),

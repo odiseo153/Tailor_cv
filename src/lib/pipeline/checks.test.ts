@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { htmlToText, keywordReport, offerTerms, runCvChecks, unsupportedClaims } from "./checks";
+import { extractOfferText, htmlToText, keywordReport, offerTerms, runCvChecks, unsupportedClaims } from "./checks";
 
 describe("keywordReport", () => {
   it("splits offer terms into matched, missing but supported, and gaps", () => {
@@ -58,5 +58,16 @@ describe("unsupportedClaims", () => {
 describe("htmlToText", () => {
   it("drops styles and tags and decodes entities", () => {
     expect(htmlToText("<style>p{}</style><h1>Ana</h1><p>R&amp;D &lt;3</p>")).toBe("Ana\nR&D <3");
+  });
+});
+
+describe("extractOfferText", () => {
+  it("takes LinkedIn's description block and drops the page chrome", () => {
+    const html = '<body><nav>Sign in</nav><div class="show-more-less-html__markup relative">We need a <strong>Laravel</strong> developer.<br>Remote.</div>\n<button>Show more</button><footer>Cookies</footer></body>';
+    expect(extractOfferText(html)).toBe("We need a Laravel developer.\nRemote.");
+  });
+
+  it("falls back to the main text", () => {
+    expect(extractOfferText("<html><body><header>Logo</header><main><h1>Dev</h1><p>Build APIs</p></main></body></html>")).toBe("Dev\nBuild APIs");
   });
 });
