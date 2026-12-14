@@ -1,6 +1,7 @@
+import { withAuth } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export const GET = withAuth(async (_request: Request, _context: unknown, sessionUserId: string) => {
   const models: { provider: string; id: string; name: string }[] = [];
 
   const providers = [
@@ -40,4 +41,4 @@ export async function GET() {
   );
 
   return NextResponse.json({ models });
-}
+});

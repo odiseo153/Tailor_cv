@@ -1,13 +1,16 @@
+import { withAuth, notFound, ownsRecord, unauthorized } from "@/lib/api-auth";
 import { WorkExperienceHandler } from '@/app/Handler/PrismaHandler/WorkExperienceHandler';
 import { NextResponse,NextRequest } from 'next/server';
 
 const work_handler = new WorkExperienceHandler();
 
-export async function PUT(request: NextRequest,{ params }: { params: Promise<{ id: string }> }) {
+export const PUT = withAuth(async (request: NextRequest, { params }: { params: Promise<{ id: string }> }, sessionUserId: string) => {
+  if (!(await ownsRecord("workExperience", (await params).id, sessionUserId))) return notFound();
   try {
     const { id } = await params;
     const data = await request.json();
     const jsonData = data.formData;
+    jsonData.userId = sessionUserId;
 
     const {company,jobTitle,startDate,endDate,description } = jsonData;
     
@@ -30,10 +33,11 @@ export async function PUT(request: NextRequest,{ params }: { params: Promise<{ i
     console.error("Error processing request in /api/route:", error);
     return NextResponse.json({ error: 'Error al procesar la solicitud para actualizar work : ' + (error.message || 'Error desconocido') }, { status: 500 });
   }
-}
+});
 
 
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }>}) {
+export const DELETE = withAuth(async (request: NextRequest, { params }: { params: Promise<{ id: string }>}, sessionUserId: string) => {
+  if (!(await ownsRecord("workExperience", (await params).id, sessionUserId))) return notFound();
   try {
     const { id } = await params;
     if (!id) {
@@ -54,10 +58,11 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     console.error("Error processing request in /api/route:", error);
     return NextResponse.json({ error: 'Error al procesar la solicitud para delete para work experience : ' + (error.message || 'Error desconocido') }, { status: 500 });
   }
-}
+});
 
 
-  export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }>  }) {
+  export const GET = withAuth(async (request: NextRequest, { params }: { params: Promise<{ id: string }>  }, sessionUserId: string) => {
+  if ((await params).id !== sessionUserId) return unauthorized();
     try {
       const { id } = await params;
       if (!id) {
@@ -78,5 +83,5 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       console.error("Error processing request in /api/route:", error);
       return NextResponse.json({ error: 'Error al procesar la solicitud para delete para work experience : ' + (error.message || 'Error desconocido') }, { status: 500 });
     }
-}
+});
 

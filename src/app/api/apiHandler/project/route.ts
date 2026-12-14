@@ -1,11 +1,9 @@
+import { withAuth } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/utils";
-import { getSessionUserId, parseProject, prismaErrorResponse, unauthorized } from "./shared";
+import { parseProject, prismaErrorResponse } from "./shared";
 
-export async function POST(request: Request) {
-  const userId = await getSessionUserId();
-  if (!userId) return unauthorized();
-
+export const POST = withAuth(async (request: Request, _context: unknown, userId: string) => {
   const { data, error } = parseProject(await request.json(), userId);
   if (!data) return NextResponse.json({ error }, { status: 400 });
 
@@ -15,4 +13,4 @@ export async function POST(request: Request) {
   } catch (e) {
     return prismaErrorResponse(e);
   }
-}
+});

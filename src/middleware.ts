@@ -11,11 +11,15 @@ const publicRoutes = [
   '/auth/reset-password',
   '/auth/verify-email',
   '/auth/error',
-  '/generar-cv',
-  '/buscar-trabajo',
-  '/api',
   '/_next',
   '/images',
+];
+
+// API sin sesión: NextAuth, login y registro. El resto de /api exige sesión (401 en JSON).
+const publicApiRoutes = [
+  '/api/auth',
+  '/api/apiHandler/login',
+  '/api/apiHandler/register',
 ];
 
 // Rutas accesibles solo para usuarios no autenticados
@@ -25,8 +29,28 @@ const authRoutes = [
   '/auth/forgot-password',
 ];
 
+async function hasSession(request: NextRequest): Promise<boolean> {
+  const token = await getToken({
+    req: request,
+    secret: process.env.NEXTAUTH_SECRET,
+    secureCookie: process.env.NODE_ENV === 'production',
+    cookieName: "next-auth.session-token",
+  });
+  return Boolean(token);
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith('/api/')) {
+    if (publicApiRoutes.some(route => pathname.startsWith(route))) return NextResponse.next();
+    try {
+      if (await hasSession(request)) return NextResponse.next();
+    } catch (error) {
+      console.error('Error verificando sesión:', error);
+    }
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
 
 
   // Verificar si es una ruta pública o de recursos estáticos sin necesidad de verificar token
@@ -50,12 +74,7 @@ export async function middleware(request: NextRequest) {
 
   // 🔐 Obtener token del usuario autenticado con opciones optimizadas
   try {
-    const token = await getToken({
-      req: request,
-      secret: process.env.NEXTAUTH_SECRET,
-      secureCookie: process.env.NODE_ENV === 'production',
-      cookieName: "next-auth.session-token",
-    });
+    const token = await hasSession(request);
 
     const isAuthRoute = authRoutes.some(route =>
       pathname === route || pathname.startsWith(route)
@@ -98,8 +117,8 @@ export async function middleware(request: NextRequest) {
     return response;
   } catch (error) {
     console.error('Error verificando sesión:', error);
-    // En caso de error al verificar la sesión, permitir continuar para evitar bloqueos
-    return NextResponse.next();
+    // Si no se puede verificar la sesión, no se deja pasar.
+    return NextResponse.redirect(new URL('/', request.url));
   }
 }
 

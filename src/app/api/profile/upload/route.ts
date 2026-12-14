@@ -1,3 +1,4 @@
+import { withAuth } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
@@ -6,11 +7,12 @@ const UPLOAD_DIR = 'uploads/profile';
 const MAX_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
-export async function POST(request: NextRequest) {
+export const POST = withAuth(async (request: NextRequest, _context: unknown, sessionUserId: string) => {
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
     const userId = formData.get('userId') as string | null;
+    if (userId !== sessionUserId) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
 
     if (!file || !(file instanceof File)) {
       return NextResponse.json(
@@ -61,4 +63,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

@@ -1,9 +1,11 @@
+import { withAuth, unauthorized } from "@/lib/api-auth";
 import { NextResponse } from 'next/server';
 import { EducationHandler } from '@/app/Handler/PrismaHandler/EducationHandler';
 
 const education_handler = new EducationHandler();
 
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export const GET = withAuth(async (request: Request, { params }: { params: Promise<{ id: string }> }, sessionUserId: string) => {
+  if ((await params).id !== sessionUserId) return unauthorized();
   try {
     const { id } = await params;
 
@@ -33,4 +35,4 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       error: 'Error al obtener educación: ' + (error.message || 'Error desconocido')
     }, { status: 500 });
   }
-}
+});

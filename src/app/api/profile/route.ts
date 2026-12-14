@@ -1,3 +1,4 @@
+import { withAuth } from "@/lib/api-auth";
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
@@ -37,10 +38,11 @@ interface ProfileResponse {
 
 const userHandler = new UserHandler();
 
-export async function GET(request: Request): Promise<NextResponse<ProfileResponse>> {
+export const GET = withAuth(async (request: Request, _context: unknown, sessionUserId: string): Promise<NextResponse<ProfileResponse>> => {
   try {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('id');
+    if (userId !== sessionUserId) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
 
     if (!userId) {
       return NextResponse.json({
@@ -73,12 +75,13 @@ export async function GET(request: Request): Promise<NextResponse<ProfileRespons
       error: 'Failed to fetch profile: ' + (error.message || 'Unknown error')
     }, { status: 500 });
   }
-}
+});
 
-export async function PUT(request: Request): Promise<NextResponse<ProfileResponse>> {
+export const PUT = withAuth(async (request: Request, _context: unknown, sessionUserId: string): Promise<NextResponse<ProfileResponse>> => {
   try {
     const requestData: ProfileUpdateRequest = await request.json();
 
+    if (requestData.id !== sessionUserId) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     if (!requestData.id) {
       return NextResponse.json({
         success: false,
@@ -153,4 +156,4 @@ export async function PUT(request: Request): Promise<NextResponse<ProfileRespons
       error: 'Failed to update profile: ' + (error.message || 'Unknown error')
     }, { status: 500 });
   }
-} 
+}); 

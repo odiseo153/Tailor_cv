@@ -1,9 +1,11 @@
+import { withAuth, unauthorized } from "@/lib/api-auth";
 import { NextResponse } from 'next/server';
 import { SocialLinksHandler } from '@/app/Handler/PrismaHandler/SocialLinksHandler';
 
 const social_handler = new SocialLinksHandler();
 
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export const GET = withAuth(async (request: Request, { params }: { params: Promise<{ id: string }> }, sessionUserId: string) => {
+  if ((await params).id !== sessionUserId) return unauthorized();
   try {
     const { id } = await params;
 
@@ -33,4 +35,4 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       error: 'Error al obtener enlaces sociales: ' + (error.message || 'Error desconocido')
     }, { status: 500 });
   }
-}
+});

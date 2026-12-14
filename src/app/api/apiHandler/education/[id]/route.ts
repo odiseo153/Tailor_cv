@@ -1,3 +1,4 @@
+import { withAuth, notFound, ownsRecord } from "@/lib/api-auth";
 import { EducationHandler } from '@/app/Handler/PrismaHandler/EducationHandler';
 import { NextResponse,NextRequest } from 'next/server';
 import { prisma } from '@/lib/utils';
@@ -7,7 +8,8 @@ import { deleteImage, isOwnImageUrl } from '@/lib/uploads';
 const education_handler = new EducationHandler();
 
 
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }>}) {
+export const PUT = withAuth(async (request: NextRequest, { params }: { params: Promise<{ id: string }>}, sessionUserId: string) => {
+  if (!(await ownsRecord("education", (await params).id, sessionUserId))) return notFound();
   try {
     const jsonData = await request.json();
     
@@ -17,6 +19,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     }
     
     const {id} = await params;
+    jsonData.userId = sessionUserId;
     const { institution, degree, startDate } = jsonData;
     
     // Check that all required fields are present.
@@ -45,12 +48,12 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     console.error("Error processing request in /api/route:", error);
     return NextResponse.json({ error: 'Error al procesar la solicitud para actualizar education: ' + (error.message || 'Error desconocido') }, { status: 500 });
   }
-}
+});
 
 
 
-export async function DELETE(request: NextRequest,{ params }: { params: Promise<{ id: string }> }) 
-{
+export const DELETE = withAuth(async (request: NextRequest, { params }: { params: Promise<{ id: string }> }, sessionUserId: string) => {
+  if (!(await ownsRecord("education", (await params).id, sessionUserId))) return notFound();
   try {
     const {id} =  await params;
     
@@ -71,4 +74,4 @@ export async function DELETE(request: NextRequest,{ params }: { params: Promise<
     console.error("Error processing request in /api/route:", error);
     return NextResponse.json({ error: 'Error al procesar la solicitud para delete para work experience : ' + (error.message || 'Error desconocido') }, { status: 500 });
   }
-}
+});

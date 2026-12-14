@@ -1,7 +1,11 @@
+import { withAuth } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 
-export async function POST(request: NextRequest) {
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export const POST = withAuth(async (request: NextRequest, _context: unknown, sessionUserId: string) => {
   const resend = new Resend(process.env.RESEND_API_KEY || "re_dummy");
 
   try {
@@ -26,7 +30,7 @@ export async function POST(request: NextRequest) {
       from: process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev",
       to: [to],
       subject,
-      html: message
+      html: escapeHtml(message)
         .split("\n")
         .map((line: string) => line.trim())
         .join("<br />"),
@@ -67,4 +71,4 @@ export async function POST(request: NextRequest) {
       { status: 500 },
     );
   }
-}
+}, { limit: "email" });

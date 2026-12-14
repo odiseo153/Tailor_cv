@@ -1,7 +1,8 @@
+import { withAuth } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/utils";
 import { deleteImage } from "@/lib/uploads";
-import { getSessionUserId, parseProject, prismaErrorResponse, unauthorized } from "../shared";
+import { parseProject, prismaErrorResponse } from "../shared";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -10,9 +11,7 @@ async function findOwnedProject(id: string, userId: string) {
   return prisma.project.findFirst({ where: { id, userId }, select: { id: true, image: true } });
 }
 
-export async function PUT(request: Request, { params }: Params) {
-  const userId = await getSessionUserId();
-  if (!userId) return unauthorized();
+export const PUT = withAuth(async (request: Request, { params }: Params, userId: string) => {
   const { id } = await params;
 
   const { data, error } = parseProject(await request.json(), userId);
@@ -29,11 +28,9 @@ export async function PUT(request: Request, { params }: Params) {
   } catch (e) {
     return prismaErrorResponse(e);
   }
-}
+});
 
-export async function DELETE(_request: Request, { params }: Params) {
-  const userId = await getSessionUserId();
-  if (!userId) return unauthorized();
+export const DELETE = withAuth(async (_request: Request, { params }: Params, userId: string) => {
   const { id } = await params;
 
   const existing = await findOwnedProject(id, userId);
@@ -48,4 +45,4 @@ export async function DELETE(_request: Request, { params }: Params) {
   } catch (e) {
     return prismaErrorResponse(e);
   }
-}
+});

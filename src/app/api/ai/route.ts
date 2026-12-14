@@ -1,8 +1,10 @@
+import { withAuth } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { OpenAI } from "openai";
 import { validateGeneratedCvHtml } from "@/lib/cv-html-validation";
 import { validateJobOfferAnalysis } from "@/lib/cv-job-analysis-validation";
 import { creditsErrorBody, isOutOfCreditsError } from "@/lib/ai-credits";
+import { detectInjection } from "@/lib/untrusted";
 
 // Vercel: allow up to 60s on Hobby, 300s on Pro. Set to max safe value.
 export const maxDuration = 60;
@@ -27,7 +29,7 @@ const PROVIDERS: Record<ProviderName, { key: string; url: string; defaultModel: 
   deepseek: API_CONFIG.DEEPSEEK,
 };
 
-export async function POST(request: NextRequest) {
+export const POST = withAuth(async (request: NextRequest, _context: unknown, sessionUserId: string) => {
   try {
     const { messages, provider, modelId } = await request.json();
     if (
@@ -42,6 +44,11 @@ export async function POST(request: NextRequest) {
     ) {
       return NextResponse.json({ error: "Valid messages are required" }, { status: 400 });
     }
+
+    const flags = detectInjection(
+      messages.map((message) => message.content.match(/<untrusted_posting>[\s\S]*?<\/untrusted_posting>/g)?.join("\n") ?? "").join("\n"),
+    );
+    if (flags.length) console.warn(`[ai] possible prompt injection in the job offer: ${flags.join(", ")}`);
 
     const providers = buildProviderOrder(provider, modelId);
     if (providers.length === 0) {
@@ -117,7 +124,7 @@ export async function POST(request: NextRequest) {
       { status: 500 },
     );
   }
-}
+}, { limit: "ai" });
 
 
 function buildProviderOrder(provider?: string, modelId?: string) {

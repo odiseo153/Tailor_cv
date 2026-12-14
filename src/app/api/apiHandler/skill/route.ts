@@ -1,12 +1,14 @@
+import { withAuth } from "@/lib/api-auth";
 import { SkillsHandler } from '@/app/Handler/PrismaHandler/SkillsHandler';
 import { NextResponse } from 'next/server';
 
 const skill_handler = new SkillsHandler();
 
-export async function POST(request: Request) {
+export const POST = withAuth(async (request: Request, _context: unknown, sessionUserId: string) => {
   try {
     const jsonData = await request.json();
 
+    jsonData.userId = sessionUserId;
     const { name, level, userId } = jsonData;
 
 
@@ -35,6 +37,6 @@ export async function POST(request: Request) {
     console.error("Error processing request in /api/route:", error);
     return NextResponse.json({ error: 'Error al procesar la solicitud para iniciar sesion : ' + (error.message || 'Error desconocido') }, { status: 500 });
   }
-}
+});
 
 

@@ -1,11 +1,13 @@
+import { withAuth } from "@/lib/api-auth";
 import { NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-export async function POST(request: Request) {
+export const POST = withAuth(async (request: Request, _context: unknown, sessionUserId: string) => {
   try {
     const data = await request.json();
+    data.userId = sessionUserId;
     
     if (!data.userId) {
       return NextResponse.json({ 
@@ -78,4 +80,4 @@ export async function POST(request: Request) {
       error: 'Error al crear preferencias: ' + (error.message || 'Error desconocido')
     }, { status: 500 });
   }
-} 
+}); 

@@ -1,9 +1,11 @@
+import { withAuth, unauthorized } from "@/lib/api-auth";
 import { UserHandler } from '@/app/Handler/PrismaHandler/UserHandler';
 import { NextResponse } from 'next/server';
 
 const user_handler = new UserHandler();
 
-export async function GET(request: Request,{ params }: { params: Promise<{ id: string }> }) {
+export const GET = withAuth(async (request: Request, { params }: { params: Promise<{ id: string }> }, sessionUserId: string) => {
+  if ((await params).id !== sessionUserId) return unauthorized();
   try {
     // Obtener el ID de usuario desde los parámetros de la URL
     const { id } =  await params;
@@ -31,4 +33,4 @@ export async function GET(request: Request,{ params }: { params: Promise<{ id: s
       error: 'Error al procesar la solicitud: ' + (error.message || 'Error desconocido')
     }, { status: 500 });
   }
-} 
+}); 

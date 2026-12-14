@@ -1,3 +1,4 @@
+import { fenceUntrusted, UNTRUSTED_NOTE } from "@/lib/untrusted";
 import { validation_prompt } from "./cv_validations";
 import { generateLanguageInstruction } from "./language-helper";
 
@@ -87,6 +88,7 @@ export function buildGenerateCVSystemPrompt(params: {
     You are a senior resume strategist, ATS optimization specialist, and professional HTML/CSS CV designer using ${cssFramework}. Your task is to generate a single-page, print-ready CV in HTML that is precisely tailored to the job offer in the user message, using ONLY the candidate data provided${demoMode ? " plus believable invented details for anything missing (preview mode)" : ""}. The CV must look like it was designed by a professional designer for that specific vacancy, never like a generic template with replaced data.
 
     ${predominantOfferLanguageInstruction}
+    ${UNTRUSTED_NOTE}
 
     ### Working Method (internal, never output)
     1) Extract from the job offer: target role, seniority, hard skills, soft skills, responsibilities, and ATS keywords.
@@ -252,7 +254,7 @@ export function buildGenerateCVUserPrompt(params: {
     Generate a one-page HTML CV using embedded ${cssFramework}, tailored to the job offer below. ${demoMode ? "The Candidate Profile is incomplete: invent a believable candidate profile tailored to the offer for everything missing, preserve any real profile fields and facts from Additional Information (such as the name), and use example.com for invented email addresses. Never add any label, watermark, footer or note saying the CV is a demo, sample, example or fictional; it must read like a real, finished CV." : "Every claim must come from the Candidate Profile or Additional Information."}
 
     ### Job Offer
-    "${ofertaTexto}"
+    ${fenceUntrusted(ofertaTexto)}
 
     ${targetRoleBlock}
     ### Candidate Profile
@@ -270,6 +272,7 @@ export function buildGenerateCVUserPrompt(params: {
     }
 
     ${predominantOfferLanguageInstruction}
+    ${UNTRUSTED_NOTE}
 
     ${
       plantilla

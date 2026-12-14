@@ -1,13 +1,15 @@
+import { withAuth, unauthorized } from "@/lib/api-auth";
 import { UserHandler } from '@/app/Handler/PrismaHandler/UserHandler';
 import { NextResponse } from 'next/server';
 
 const user_handler = new UserHandler();
 
-export async function GET(request: Request) {
+export const GET = withAuth(async (request: Request, _context: unknown, sessionUserId: string) => {
   try {
     // Obtener el ID de usuario desde los parámetros de la URL
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('id');
+    if (userId !== sessionUserId) return unauthorized();
 
     if (!userId) {
       return NextResponse.json({
@@ -41,4 +43,4 @@ export async function GET(request: Request) {
       error: 'Error al procesar la solicitud: ' + (error.message || 'Error desconocido')
     }, { status: 500 });
   }
-} 
+}); 

@@ -1,3 +1,4 @@
+import { withAuth } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export const maxDuration = 60; // Configura el límite de timeout en Vercel a 60 segundos
@@ -27,7 +28,7 @@ function buildSafeInput(input: ReturnType<typeof JobSearchRequestSchema.parse>) 
   };
 }
 
-export async function POST(request: NextRequest) {
+export const POST = withAuth(async (request: NextRequest) => {
   try {
     const body = await request.json();
     const parsed = JobSearchRequestSchema.safeParse(body);
@@ -62,9 +63,9 @@ export async function POST(request: NextRequest) {
       { status: 500 },
     );
   }
-}
+});
 
-export async function GET() {
+export const GET = withAuth(async () => {
   try {
     await pingEverJobsServer();
 
@@ -88,4 +89,4 @@ export async function GET() {
       { status: 500 },
     );
   }
-}
+});

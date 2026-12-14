@@ -1,14 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { isOwnImageUrl } from "@/lib/uploads";
-
-export async function getSessionUserId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
-  return session?.user?.id ?? null;
-}
-
-export const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
 const optional = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
 

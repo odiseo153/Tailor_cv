@@ -1,10 +1,11 @@
+import { withAuth } from "@/lib/api-auth";
 import { EducationHandler } from '@/app/Handler/PrismaHandler/EducationHandler';
 import { NextResponse } from 'next/server';
 import { isOwnImageUrl } from '@/lib/uploads';
 
 const education_handler = new EducationHandler();
 
-export async function POST(request: Request) {
+export const POST = withAuth(async (request: Request, _context: unknown, sessionUserId: string) => {
   try {
     const jsonData = await request.json();
     
@@ -12,6 +13,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No se proporcionó un payload válido' }, { status: 400 });
     }
     
+    jsonData.userId = sessionUserId;
     const { institution, degree, startDate, endDate, userId, image } = jsonData;
     
     if (!institution || !degree || !startDate  || !userId) {
@@ -50,4 +52,4 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
-}
+});

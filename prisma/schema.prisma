@@ -23,7 +23,6 @@ model User {
   profilePicture   String?  @db.Text
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
-  stripeCustomerId String?  @unique
   headline         String?
   summary          String?  @db.Text
 
@@ -33,13 +32,9 @@ model User {
   education         Education[]
   socialLinks       SocialLink[]
   cvPreferences     CvPreferences?
-  subscription      Subscription?
-  paymentMethods    PaymentMethod[]
   cvHistories       cv_histories[]
   favoriteTemplates UserFavoriteTemplate[]
   cvTemplates       cv_templates[]
-  userBalances      user_balance[]
-  balanceHistories  balance_histories[]
 }
 
 model WorkExperience {
@@ -118,50 +113,8 @@ model CvPreferences {
   updatedAt      DateTime @updatedAt
 }
 
-model Subscription {
-  id                   String   @id @default(uuid())
-  userId               String   @unique
-  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  stripeSubscriptionId String   @unique
-  status               String // 'active', 'canceled', 'past_due', etc.
-  planId               String
-  currentPeriodStart   DateTime
-  currentPeriodEnd     DateTime
-  cancelAtPeriodEnd    Boolean  @default(false)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
-}
 
-model PaymentMethod {
-  id                    String   @id @default(uuid())
-  userId                String
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  stripePaymentMethodId String
-  type                  String // 'card', etc.
-  last4                 String? // últimos 4 dígitos de la tarjeta
-  expMonth              Int? // mes de expiración
-  expYear               Int? // año de expiración
-  brand                 String? // visa, mastercard, etc.
-  isDefault             Boolean  @default(false)
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
 
-  @@unique([userId, stripePaymentMethodId])
-}
-
-model SubscriptionPlan {
-  id            String   @id @default(uuid())
-  name          String
-  description   String   @db.Text
-  price         Float
-  currency      String   @default("USD")
-  interval      String // 'month', 'year'
-  stripePriceId String   @unique
-  features      Json
-  active        Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-}
 
 model cv_histories {
   id             String        @id @default(uuid())
@@ -174,7 +127,6 @@ model cv_histories {
   cv_template    cv_templates? @relation(fields: [cv_template_id], references: [id], onDelete: SetNull)
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
-  user_balanceId String?
 
   @@index([userId, status])
   @@index([userId, createdAt])
@@ -201,33 +153,8 @@ model UserFavoriteTemplate {
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   template       cv_templates @relation(fields: [templateId], references: [id], onDelete: Cascade)
   createdAt      DateTime     @default(now())
-  user_balanceId String?
 
   @@unique([userId, templateId])
 }
 
-model user_balance {
-  id        String   @id @default(uuid())
-  userId    String
-  balance   Float    @default(10)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
 
-model balance_histories {
-  id             String   @id @default(uuid())
-  user_id        String
-  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  type           String   @default("usage")
-  amount         Float
-  balance_after  Float
-  description    String?  @db.Text
-  reference_type String?
-  reference_id   String?
-  metadata       Json?
-  created_at     DateTime @default(now())
-  updated_at     DateTime @updatedAt
-
-  @@index([user_id])
-}

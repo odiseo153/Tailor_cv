@@ -1,3 +1,4 @@
+import { fenceUntrusted, UNTRUSTED_NOTE } from "@/lib/untrusted";
 import { jsonrepair } from "jsonrepair";
 import { CVAnalysisResult } from "../types/cv-analysis";
 import {
@@ -387,11 +388,12 @@ Return ONLY a valid JSON object with this exact structure:
 - Include both hard and soft skills
 - Extract seniority level from required experience
 - Keywords should be terms that ATS systems might search for
-- ${language === "es" ? "Return everything in Spanish" : "Return everything in English"}`;
+- ${language === "es" ? "Return everything in Spanish" : "Return everything in English"}
+- ${UNTRUSTED_NOTE}`;
 
     const userPrompt = `Analyze this job offer and extract the structured information:
 
-${ofertaTexto}
+${fenceUntrusted(ofertaTexto)}
 
 Return ONLY the JSON object.`;
 

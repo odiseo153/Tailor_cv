@@ -12,7 +12,6 @@ La aplicacion combina:
 - Perfil profesional persistente (datos personales, experiencia, educacion, skills y redes).
 - Generacion de CV asistida por IA con seleccion de modelo/proveedor.
 - Analisis de CV con recomendaciones accionables.
-- Sistema de suscripciones y metodos de pago con Stripe.
 - Busqueda de empleo integrada mediante backend seguro (`/api/job-search`).
 
 ## Que puedes hacer en Tailor CV
@@ -21,7 +20,7 @@ La aplicacion combina:
 
 En `/generar-cv` puedes:
 - Cargar la oferta laboral como texto, PDF o imagen.
-- Elegir proveedor/modelo de IA (OpenRouter, Groq, DeepSeek, OpenAI, Gemini).
+- Elegir proveedor/modelo de IA (OpenAI o DeepSeek, con fallback entre ambos).
 - Adjuntar una plantilla PDF personalizada.
 - Anadir contexto adicional (carrera, informacion extra).
 - Ver vista previa multipagina A4.
@@ -66,15 +65,6 @@ El cliente nunca expone la API externa: la busqueda pasa por `/api/job-search` c
 
 ![Buscar trabajo](images/buscar_trabajo.png)
 
-### 5. Planes, suscripciones y facturacion
-
-Con Stripe integrado puedes:
-- Consultar planes (`/api/stripe/plans`).
-- Crear checkout de suscripcion (`/api/stripe/create-checkout-session`).
-- Gestionar suscripcion (`/api/stripe/subscriptions`).
-- Gestionar metodos de pago (`/api/stripe/payment-methods`).
-- Procesar eventos webhook (`/api/stripe/webhook`).
-
 ## Arquitectura funcional
 
 - Frontend: Next.js App Router + React + TypeScript + Tailwind.
@@ -92,7 +82,6 @@ Con Stripe integrado puedes:
 - `typescript@5`
 - `prisma@6`
 - `next-auth@4`
-- `stripe@18` + `@stripe/react-stripe-js`
 - `zod`
 - `zustand`
 - `framer-motion`
@@ -103,7 +92,7 @@ Con Stripe integrado puedes:
 ```text
 src/
   app/
-    api/                  # Route Handlers (IA, Stripe, auth, perfil, jobs, etc.)
+    api/                  # Route Handlers (IA, auth, perfil, jobs, etc.)
     generar-cv/           # Generador + analisis de CV
     buscar-trabajo/       # Buscador de vacantes
     profile/              # Panel de perfil
@@ -127,7 +116,6 @@ images/                   # Capturas para documentacion
 
 - Node.js 18+
 - PostgreSQL
-- Cuenta Stripe (si usaras pagos)
 - Al menos una API key de proveedor IA
 
 ### Pasos
@@ -144,7 +132,6 @@ npx prisma migrate dev
 
 # 4) (Opcional) seed de datos
 npm run seed
-node prisma/seed-subscriptions.js
 
 # 5) Ejecutar en desarrollo
 npm run dev
@@ -175,19 +162,8 @@ LINKEDIN_CLIENT_SECRET="..."
 ### Proveedores IA
 
 ```env
-OPENROUTER_API_KEY="..."
-GROQ_API_KEY="..."
 DEEPSEEK_API_KEY="..."
 OPENAI_API_KEY="..."
-GEMINI_API_KEY="..."
-```
-
-### Stripe
-
-```env
-STRIPE_SECRET_KEY="sk_..."
-STRIPE_WEBHOOK_SECRET="whsec_..."
-NEXT_PUBLIC_API_STRIPE_PUBLIC_KEY="pk_..."
 ```
 
 ### Jobs + email + PDF
@@ -221,10 +197,6 @@ npm run seed     # Seed base
 - `GET|POST|DELETE /api/templates`: gestion de plantillas PDF.
 - `POST /api/pdf-export`: exportacion de HTML a PDF.
 - `POST /api/email`: envio de feedback por correo.
-- `GET /api/stripe/plans`: planes disponibles.
-- `POST /api/stripe/create-checkout-session`: checkout de suscripcion.
-- `GET|PATCH|DELETE /api/stripe/subscriptions`: gestion de suscripcion.
-- `GET|POST|DELETE /api/stripe/payment-methods`: gestion de tarjetas.
 
 ## Modelo de datos (Prisma)
 
@@ -235,11 +207,11 @@ Entidades principales:
 - `Skill`
 - `SocialLink`
 - `CvPreferences`
-- `Subscription`
-- `PaymentMethod`
-- `SubscriptionPlan`
+- `cv_histories`, `cv_templates`, `UserFavoriteTemplate`
 
-Relacion central: `User` conecta perfil, preferencias de CV y facturacion.
+Relacion central: `User` conecta perfil, preferencias de CV e historial de CVs.
+
+Todas las rutas de `/api` (salvo login y registro) exigen sesion y solo dan acceso a los datos del usuario que la tiene (`src/lib/api-auth.ts`). Las que gastan IA o envian correo tienen ademas un limite por usuario (`src/lib/rate-limit.ts`).
 
 ## Estado actual del proyecto
 
@@ -248,7 +220,6 @@ Tailor CV ya funciona como producto completo para:
 - Analizar CVs existentes.
 - Gestionar perfil profesional.
 - Buscar ofertas laborales.
-- Monetizar con suscripciones.
 
 Si quieres, el siguiente paso puede ser separar este README en:
 - README para usuarios finales.

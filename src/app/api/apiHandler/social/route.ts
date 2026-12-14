@@ -1,13 +1,15 @@
+import { withAuth } from "@/lib/api-auth";
 import { SocialLinksHandler } from '@/app/Handler/PrismaHandler/SocialLinksHandler';
 import { NextRequest, NextResponse } from 'next/server';
 
 const social_handler = new SocialLinksHandler();
 
-export async function POST(request: NextRequest) {
+export const POST = withAuth(async (request: NextRequest, _context: unknown, sessionUserId: string) => {
   try {
     const data = await request.json();
     const jsonData = data;
     
+    jsonData.userId = sessionUserId;
     const { platform, url, userId } = jsonData;
 
     
@@ -30,4 +32,4 @@ export async function POST(request: NextRequest) {
     console.error("Error processing request in /api/route:", error);
     return NextResponse.json({ error: 'Error al procesar la solicitud para iniciar sesion : ' + (error.message || 'Error desconocido') }, { status: 500 });
   }
-}
+});

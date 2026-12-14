@@ -1,3 +1,4 @@
+import { withAuth } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { OpenAI } from "openai";
 import { creditsErrorBody, isOutOfCreditsError } from "@/lib/ai-credits";
@@ -37,7 +38,7 @@ function getMessageText(
   return "";
 }
 
-export async function POST(request: NextRequest) {
+export const POST = withAuth(async (request: NextRequest, _context: unknown, sessionUserId: string) => {
   try {
     const { action, fileType, fileData, mimeType } = await request.json();
 
@@ -102,4 +103,4 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ error: message }, { status: 500 });
   }
-}
+}, { limit: "file" });

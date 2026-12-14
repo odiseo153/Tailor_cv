@@ -1,3 +1,4 @@
+import { withAuth } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 import { renderPdfWithExternalBrowser } from "@/lib/puppeteer-pdf/server";
@@ -6,7 +7,7 @@ import { validateGeneratedCvHtml } from "@/lib/cv-html-validation";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
+export const POST = withAuth(async (request: NextRequest, _context: unknown, sessionUserId: string) => {
   try {
     const body = await request.json();
     const html = typeof body?.html === "string" ? body.html.trim() : "";
@@ -38,4 +39,4 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ error: message }, { status: 500 });
   }
-}
+}, { limit: "file" });

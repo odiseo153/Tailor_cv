@@ -1,9 +1,11 @@
+import { withAuth, notFound, ownsRecord } from "@/lib/api-auth";
 import { NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export const PUT = withAuth(async (request: Request, { params }: { params: Promise<{ id: string }> }, sessionUserId: string) => {
+  if (!(await ownsRecord("cvPreferences", (await params).id, sessionUserId))) return notFound();
   try {
     const { id } = await params;
     const data = await request.json();
@@ -47,9 +49,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       error: 'Error al actualizar preferencias: ' + (error.message || 'Error desconocido')
     }, { status: 500 });
   }
-}
+});
 
-export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export const DELETE = withAuth(async (request: Request, { params }: { params: Promise<{ id: string }> }, sessionUserId: string) => {
+  if (!(await ownsRecord("cvPreferences", (await params).id, sessionUserId))) return notFound();
   try {
     const { id } = await  params;
     
@@ -79,4 +82,4 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       error: 'Error al eliminar preferencias: ' + (error.message || 'Error desconocido')
     }, { status: 500 });
   }
-} 
+}); 
