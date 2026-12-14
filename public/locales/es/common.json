@@ -678,7 +678,8 @@
       "saved": "{saved} ofertas guardadas, {queued} en evaluación.",
       "go_to_applications": "Ir a Postulaciones",
       "no_description": "Sin descripción",
-      "no_description_hint": "TailorCV la lee de la página de la oferta al evaluarla."
+      "no_description_hint": "TailorCV la lee de la página de la oferta al evaluarla.",
+      "save_error": "No se pudieron guardar las ofertas"
     },
     "pagination": {
       "label": "Páginas de resultados",

@@ -672,7 +672,8 @@
       "saved": "{saved} offers saved, {queued} being evaluated.",
       "go_to_applications": "Go to Applications",
       "no_description": "No description",
-      "no_description_hint": "TailorCV reads it from the offer's page when it evaluates it."
+      "no_description_hint": "TailorCV reads it from the offer's page when it evaluates it.",
+      "save_error": "The offers could not be saved"
     },
     "pagination": {
       "label": "Result pages",

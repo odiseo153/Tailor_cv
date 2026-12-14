@@ -4,13 +4,28 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/utils";
 import { allowRequest, LIMITS, tooManyRequests } from "@/lib/rate-limit";
 
-/** The signed-in user's id, taken from the session (never from the request body or URL). */
+/** Users confirmed to exist, so each request does not query again (id -> expiry). */
+const knownUsers = new Map<string, number>();
+const KNOWN_USER_MS = 60_000;
+
+/**
+ * The signed-in user's id, taken from the session (never from the request body or URL).
+ * Null when the session names a user this database does not have: a token signed with the
+ * same secret for another database, or a deleted account.
+ */
 export async function getSessionUserId(): Promise<string | null> {
   const session = await getServerSession(authOptions);
-  return session?.user?.id ?? null;
+  const id = session?.user?.id;
+  if (!id) return null;
+  if ((knownUsers.get(id) ?? 0) > Date.now()) return id;
+  const exists = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+  if (!exists) return null;
+  knownUsers.set(id, Date.now() + KNOWN_USER_MS);
+  return id;
 }
 
-export const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export const unauthorized = () =>
+  NextResponse.json({ error: "Your session is not valid. Log out and log in again." }, { status: 401 });
 export const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 });
 
 type OwnedModel = "workExperience" | "education" | "skill" | "socialLink" | "cvPreferences";

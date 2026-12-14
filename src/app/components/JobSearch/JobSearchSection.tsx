@@ -216,7 +216,10 @@ export default function JobSearchSection({
         }),
       });
       const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(payload?.error || t("job_search.states.error"));
+      if (!response.ok) {
+        const label = t("job_search.select.save_error");
+        throw new Error(payload?.error ? `${label}: ${payload.error}` : label);
+      }
       setSaveMessage(
         t("job_search.select.saved")
           .replace("{saved}", String(payload.saved))
