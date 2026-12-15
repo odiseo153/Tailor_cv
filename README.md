@@ -148,6 +148,8 @@ npm run seed
 npm run dev
 ```
 
+Todo junto en local (contenedor Postgres `tailorcv-dev-db`, Ever Jobs en `../jobs` y Next): `npm run dev:local`. Usa el `DATABASE_URL` de `.env.local` y se niega a arrancar si no apunta a `localhost`.
+
 Para una base PostgreSQL alojada, aplica las migraciones con `npx prisma migrate deploy`.
 Prisma Migrate crea o cambia tablas; no copia registros desde otra base de datos.
 
@@ -194,6 +196,7 @@ CHROME_PATH="" # opcional, para exportacion PDF en servidores especificos
 
 ```bash
 npm run dev      # Desarrollo
+npm run dev:local # Base local + Ever Jobs + Next
 npm run build    # Prisma generate + build de Next
 npm run start    # Produccion
 npm run lint     # Lint

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:local": "bash scripts/dev-local.sh",
     "build": "bunx prisma generate && next build",
     "build_local": "prisma generate && next build",
     "start": "next start",
