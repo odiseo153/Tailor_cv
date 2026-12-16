@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import type { Session } from "@/lib/auth";
 import ProfessionalProfile from "@/app/components/Profile/ProfessionalProfile";
+import AccountData from "@/app/components/Profile/AccountData";
+import { useI18n } from "@/app/context/I18nContext";
 import { Loading } from "../components/Loading";
 
 interface Template {
@@ -53,6 +55,7 @@ export default function Profile() {
     status: "loading" | "authenticated" | "unauthenticated";
   };
   const router = useRouter();
+  const { t } = useI18n();
   const [userTemplates, setUserTemplates] = useState<Template[]>([]);
   const [publicTemplates, setPublicTemplates] = useState<Template[]>([]);
 
@@ -83,6 +86,13 @@ export default function Profile() {
             </h2>
             <TemplateGrid title="Mis Plantillas" templates={userTemplates} />
             <TemplateGrid title="Plantillas Públicas" templates={publicTemplates} />
+          </section>
+          <section className="space-y-6">
+            <h2 className="flex items-baseline gap-3">
+              <span className="font-serif text-sm italic text-muted-foreground">06</span>
+              <span className="text-2xl font-semibold tracking-tight">{t("account.title")}</span>
+            </h2>
+            <AccountData />
           </section>
         </ProfessionalProfile>
       </div>

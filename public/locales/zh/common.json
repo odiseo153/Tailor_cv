@@ -692,10 +692,8 @@
     "empty_title": "No offers yet",
     "empty_description": "Search for jobs, select the ones that interest you and save them to evaluate them here.",
     "search_jobs": "Search jobs",
-    "refresh": "Refresh",
     "ai_review": "AI review of each application",
     "ai_review_hint": "One extra AI call per CV: a hiring-panel score and fixes.",
-    "filter_all": "All",
     "columns": {
       "offer": "Offer",
       "fit": "Fit",
@@ -725,11 +723,12 @@
       "analyze": "Checking CV",
       "queued": "queued",
       "running": "running",
-      "failed": "failed"
+      "failed": "failed",
+      "interview": "Interview",
+      "letter": "Writing letter"
     },
     "status": {
-      "new": "New",
-      "selected": "Selected",
+      "new": "待处理",
       "applied": "Applied",
       "interview": "Interview",
       "offer": "Offer",
@@ -745,7 +744,7 @@
       "description": "Offer",
       "cv": "CV",
       "letter": "Cover letter",
-      "no_cv": "No CV yet. Select the offer in Applications and generate it.",
+      "no_cv": "No CV yet. Click “Generate CV” (turn on “Cover letter” if you want one too).",
       "no_letter": "No cover letter for this CV.",
       "edit": "Edit",
       "save": "Save",
@@ -773,7 +772,104 @@
       "applied_on": "Applied on {date}",
       "link_check": "Link: {state}",
       "versions": "Version",
-      "signals": "Signals"
+      "signals": "Signals",
+      "quality": "Writing",
+      "letter_words": "letter {n} words",
+      "quality_clean": "No writing defects found."
+    },
+    "import": {
+      "placeholder": "Paste an offer link (Greenhouse, Lever, Ashby, Workable, any careers page...)",
+      "button": "Import offer",
+      "done": "Saved \"{title}\"; its evaluation is queued.",
+      "already": "That offer is already saved.",
+      "error": "The offer could not be imported"
+    },
+    "interview": {
+      "title": "Interview preparation",
+      "prepare": "Prepare interview",
+      "again": "Prepare again",
+      "pending": "Writing likely questions with your evidence...",
+      "empty": "Likely interview questions for this offer, each with the facts from your profile that answer it and the gaps to acknowledge honestly.",
+      "evidence": "Your evidence",
+      "approach": "How to answer",
+      "gap": "Gap to acknowledge",
+      "to_ask": "Questions to ask them",
+      "kind": {
+        "technical": "Technical",
+        "behavioral": "Behavioral",
+        "motivation": "Motivation",
+        "gap": "Gap"
+      }
+    },
+    "status_hint": "Moves to Applied when the CV is generated.",
+    "filter": {
+      "title": "Filter by status",
+      "reset": "Reset",
+      "apply": "Apply"
+    },
+    "actions": {
+      "title": "Actions",
+      "generate": "Generate CV",
+      "generate_letter": "Generate CV + letter",
+      "regenerate": "Generate again",
+      "generating": "Generating...",
+      "letter_only": "Generate cover letter"
+    },
+    "letter_queued": "Cover letter queued. It appears here when ready."
+  },
+  "insights": {
+    "nav": "Insights",
+    "title": "Insights",
+    "subtitle": "How your applications are going and the skills that keep blocking your offers. Computed from your saved offers, without AI.",
+    "stats": {
+      "applied": "Applications sent",
+      "of_saved": "of {n} saved offers",
+      "response_rate": "Response rate",
+      "responded": "{n} answered",
+      "interview_rate": "Interview rate",
+      "days_to_response": "Days to an answer",
+      "median": "median"
+    },
+    "weekly": {
+      "title": "Last 12 weeks",
+      "saved": "Saved",
+      "applied": "Applied"
+    },
+    "funnel": {
+      "title": "By status",
+      "avg_fit": "Average fit",
+      "fit_all": "All offers",
+      "fit_applied": "Applied",
+      "fit_interview": "Reached interview"
+    },
+    "gaps": {
+      "title": "Skills that block you most",
+      "subtitle": "Offer terms your profile does not show, across {n} evaluated offers. Close offers (fit 50+) first.",
+      "count": "offers: {offers} · close: {near}",
+      "empty": "No repeated gaps yet. Evaluate more offers to see them.",
+      "no_profile": "Your profile is empty, so every term shows as a gap. Fill your profile first."
+    },
+    "plan": {
+      "button": "Learning plan (AI)",
+      "working": "Writing the plan...",
+      "title": "Learning plan",
+      "weeks": "~{n} weeks",
+      "proof": "Proof for your CV"
+    }
+  },
+  "account": {
+    "title": "Your data",
+    "export": {
+      "title": "Download your data",
+      "description": "Profile, CVs, letters, saved offers and templates in one JSON file.",
+      "button": "Download"
+    },
+    "delete": {
+      "title": "Delete account",
+      "description": "Deletes your account and everything linked to it: profile, CVs, templates and saved offers. It cannot be undone.",
+      "button": "Delete my account",
+      "password": "Your password",
+      "confirm": "Delete for good"
     }
   }
 }

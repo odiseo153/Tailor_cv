@@ -24,6 +24,11 @@ export async function getSessionUserId(): Promise<string | null> {
   return id;
 }
 
+/** Drops a user from the session cache (after deleting the account). */
+export function forgetUser(id: string) {
+  knownUsers.delete(id);
+}
+
 export const unauthorized = () =>
   NextResponse.json({ error: "Your session is not valid. Log out and log in again." }, { status: 401 });
 export const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 });

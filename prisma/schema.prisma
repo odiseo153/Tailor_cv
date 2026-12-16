@@ -185,13 +185,17 @@ model JobPosting {
   description      String         @db.Text
   // Ever Jobs signals: liveness, legitimacy, careerLevel, logoUrl.
   signals          Json?
-  // new | selected | applied | interview | offer | rejected | discarded
+  // new (pending) | applied | interview | offer | rejected | discarded; "applied" is set when the CV is generated
   status           String         @default("new")
   fitScore         Int?
   fitData          Json?
   jobAnalysis      Json?
   wantsCoverLetter Boolean        @default(false)
   appliedAt        DateTime?
+  // First answer from the employer after applying (interview, offer or rejection).
+  respondedAt      DateTime?
+  // Likely interview questions with the candidate's evidence (task "interview").
+  interviewPrep    Json?
   notes            String?        @db.Text
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt

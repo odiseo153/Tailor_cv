@@ -30,11 +30,30 @@ async function assertPublicUrl(raw: string): Promise<URL> {
   return url;
 }
 
+/** The body as text, reading no more than about `maxChars` bytes (the rest is never downloaded). */
+async function readCapped(response: Response, maxChars: number): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  while (text.length < maxChars) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    text += decoder.decode(value, { stream: true });
+  }
+  await reader.cancel().catch(() => undefined);
+  return text.slice(0, maxChars);
+}
+
 /**
  * GET of a public web page, checking every redirect hop against private addresses (SSRF).
- * Returns the final status and the first ~200 KB of text.
+ * Returns the final status and the first `maxChars` characters of the body (200 K by default).
  */
-export async function fetchPublicPage(raw: string, timeoutMs = 10_000): Promise<{ status: number; url: string; text: string }> {
+export async function fetchPublicPage(
+  raw: string,
+  timeoutMs = 10_000,
+  maxChars = 200_000,
+): Promise<{ status: number; url: string; text: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -50,7 +69,7 @@ export async function fetchPublicPage(raw: string, timeoutMs = 10_000): Promise<
         url = await assertPublicUrl(new URL(location, url).toString());
         continue;
       }
-      const text = (await response.text()).slice(0, 200_000);
+      const text = await readCapped(response, maxChars);
       return { status: response.status, url: url.toString(), text };
     }
     throw new Error("Too many redirects");

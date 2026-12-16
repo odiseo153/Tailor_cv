@@ -753,10 +753,8 @@
     "empty_title": "Aún no hay ofertas",
     "empty_description": "Busca trabajos, selecciona los que te interesan y guárdalos para evaluarlos aquí.",
     "search_jobs": "Buscar trabajo",
-    "refresh": "Actualizar",
     "ai_review": "Revisión con IA de cada postulación",
     "ai_review_hint": "Una llamada de IA extra por CV: puntuación de un panel de selección y correcciones.",
-    "filter_all": "Todas",
     "columns": {
       "offer": "Oferta",
       "fit": "Encaje",
@@ -786,11 +784,12 @@
       "analyze": "Revisando CV",
       "queued": "en cola",
       "running": "en curso",
-      "failed": "falló"
+      "failed": "falló",
+      "interview": "Entrevista",
+      "letter": "Generando carta"
     },
     "status": {
-      "new": "Nueva",
-      "selected": "Seleccionada",
+      "new": "Pendiente",
       "applied": "Postulado",
       "interview": "Entrevista",
       "offer": "Oferta recibida",
@@ -806,7 +805,7 @@
       "description": "Oferta",
       "cv": "CV",
       "letter": "Carta de presentación",
-      "no_cv": "Aún no hay CV. Selecciona la oferta en Postulaciones y genéralo.",
+      "no_cv": "Aún no hay CV. Pulsa «Generar CV» (activa «Carta de presentación» si también la quieres).",
       "no_letter": "Este CV no tiene carta de presentación.",
       "edit": "Editar",
       "save": "Guardar",
@@ -834,7 +833,104 @@
       "applied_on": "Postulado el {date}",
       "link_check": "Enlace: {state}",
       "versions": "Versión",
-      "signals": "Señales"
+      "signals": "Señales",
+      "quality": "Redacción",
+      "letter_words": "carta de {n} palabras",
+      "quality_clean": "Sin defectos de redacción."
+    },
+    "import": {
+      "placeholder": "Pega el enlace de una oferta (Greenhouse, Lever, Ashby, Workable, cualquier página de empleo...)",
+      "button": "Importar oferta",
+      "done": "Guardada \"{title}\"; su evaluación está en cola.",
+      "already": "Esa oferta ya está guardada.",
+      "error": "No se pudo importar la oferta"
+    },
+    "interview": {
+      "title": "Preparación de entrevista",
+      "prepare": "Preparar entrevista",
+      "again": "Preparar de nuevo",
+      "pending": "Escribiendo preguntas probables con tu evidencia...",
+      "empty": "Preguntas probables de la entrevista para esta oferta, cada una con los datos de tu perfil que la responden y las brechas que conviene reconocer con honestidad.",
+      "evidence": "Tu evidencia",
+      "approach": "Cómo responder",
+      "gap": "Brecha a reconocer",
+      "to_ask": "Preguntas para hacerles",
+      "kind": {
+        "technical": "Técnica",
+        "behavioral": "Conductual",
+        "motivation": "Motivación",
+        "gap": "Brecha"
+      }
+    },
+    "status_hint": "Pasa a Postulado al generar el CV.",
+    "filter": {
+      "title": "Filtrar por estado",
+      "reset": "Reiniciar",
+      "apply": "Aceptar"
+    },
+    "actions": {
+      "title": "Acciones",
+      "generate": "Generar CV",
+      "generate_letter": "Generar CV + carta",
+      "regenerate": "Generar de nuevo",
+      "generating": "Generando...",
+      "letter_only": "Generar carta de presentación"
+    },
+    "letter_queued": "Carta en cola. Aparecerá aquí al terminar."
+  },
+  "insights": {
+    "nav": "Estadísticas",
+    "title": "Estadísticas",
+    "subtitle": "Cómo van tus postulaciones y qué habilidades te frenan más. Calculado con tus ofertas guardadas, sin IA.",
+    "stats": {
+      "applied": "Postulaciones enviadas",
+      "of_saved": "de {n} ofertas guardadas",
+      "response_rate": "Tasa de respuesta",
+      "responded": "{n} respondidas",
+      "interview_rate": "Tasa de entrevista",
+      "days_to_response": "Días hasta respuesta",
+      "median": "mediana"
+    },
+    "weekly": {
+      "title": "Últimas 12 semanas",
+      "saved": "Guardadas",
+      "applied": "Postuladas"
+    },
+    "funnel": {
+      "title": "Por estado",
+      "avg_fit": "Fit medio",
+      "fit_all": "Todas las ofertas",
+      "fit_applied": "Postuladas",
+      "fit_interview": "Llegaron a entrevista"
+    },
+    "gaps": {
+      "title": "Habilidades que más te frenan",
+      "subtitle": "Términos de las ofertas que tu perfil no muestra, en {n} ofertas evaluadas. Primero las ofertas cercanas (fit 50+).",
+      "count": "ofertas: {offers} · cercanas: {near}",
+      "empty": "Aún no hay brechas repetidas. Evalúa más ofertas para verlas.",
+      "no_profile": "Tu perfil está vacío, así que todo aparece como brecha. Completa tu perfil primero."
+    },
+    "plan": {
+      "button": "Plan de aprendizaje (IA)",
+      "working": "Escribiendo el plan...",
+      "title": "Plan de aprendizaje",
+      "weeks": "~{n} semanas",
+      "proof": "Prueba para tu CV"
+    }
+  },
+  "account": {
+    "title": "Tus datos",
+    "export": {
+      "title": "Descargar tus datos",
+      "description": "Perfil, CVs, cartas, ofertas guardadas y plantillas en un archivo JSON.",
+      "button": "Descargar"
+    },
+    "delete": {
+      "title": "Borrar cuenta",
+      "description": "Borra tu cuenta y todo lo vinculado: perfil, CVs, plantillas y ofertas guardadas. No se puede deshacer.",
+      "button": "Borrar mi cuenta",
+      "password": "Tu contraseña",
+      "confirm": "Borrar definitivamente"
     }
   }
 }

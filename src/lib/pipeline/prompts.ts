@@ -270,3 +270,117 @@ export function parseReviewResult(raw: unknown, hasLetter: boolean): ReviewResul
       : "fix_first";
   return { total, scores, verdict, fixes: stringList(data.fixes, 10), fabrications };
 }
+
+export type InterviewQuestion = {
+  question: string;
+  kind: "technical" | "behavioral" | "motivation" | "gap";
+  why: string;
+  evidence: string[];
+  approach: string;
+  gap: string;
+};
+
+export type InterviewPrep = { questions: InterviewQuestion[]; questionsToAsk: string[] };
+
+/** Likely interview questions for one offer, each answered from the candidate's real data. */
+export function buildInterviewMessages(
+  posting: { title: string; company?: string | null; location?: string | null; description: string },
+  candidate: unknown,
+  fit: Pick<FitResult, "strengths" | "gaps" | "language"> | null,
+): ChatMessage[] {
+  const language = fit?.language === "es" ? "Spanish" : fit?.language && fit.language !== "en" ? `the language with ISO code "${fit.language}"` : "English";
+  const system = `You are an interviewer for this role preparing the candidate for the interview, for any profession.
+Refer to the person as "the candidate"; never assume their gender.
+
+Write 8 to 12 questions the interviewers are likely to ask for THIS offer: the must-have skills, the main responsibilities, the candidate's gaps against the offer, and why this company. Mix kinds: technical, behavioral, motivation, gap.
+For each question:
+- why: one sentence on what the interviewer wants to learn.
+- evidence: 1-3 facts from the candidate's data that answer it (employer, project, tool, result). Copy facts; never invent experience, figures or durations. Empty list when the data has nothing.
+- approach: how to answer in 2-3 sentences (for behavioral questions, a STAR outline using the evidence).
+- gap: when the data does not support a full answer, the honest gap to acknowledge and how to frame it; else "".
+Then 3-5 questions the candidate should ask the interviewers, specific to the offer.
+Write everything in ${language}.
+- ${UNTRUSTED_NOTE}
+
+Return ONLY this JSON object:
+{"questions":[{"question":"...","kind":"technical","why":"...","evidence":["..."],"approach":"...","gap":""}],"questionsToAsk":["..."]}`;
+
+  const user = `Candidate data:
+${JSON.stringify(candidate)}
+
+${fit ? `Strengths for this offer: ${fit.strengths.join("; ") || "-"}\nGaps: ${fit.gaps.join("; ") || "-"}\n` : ""}
+Job offer:
+${fenceUntrusted(offerText(posting))}`;
+
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
+}
+
+const QUESTION_KINDS = ["technical", "behavioral", "motivation", "gap"] as const;
+
+export function parseInterviewPrep(raw: unknown): InterviewPrep {
+  if (!raw || typeof raw !== "object") throw new Error("Interview prep is not an object");
+  const data = raw as Record<string, unknown>;
+  const questions = (Array.isArray(data.questions) ? data.questions : [])
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    .map((item) => ({
+      question: typeof item.question === "string" ? item.question.trim() : "",
+      kind: QUESTION_KINDS.includes(item.kind as InterviewQuestion["kind"]) ? (item.kind as InterviewQuestion["kind"]) : "technical",
+      why: typeof item.why === "string" ? item.why.trim() : "",
+      evidence: stringList(item.evidence, 3),
+      approach: typeof item.approach === "string" ? item.approach.trim() : "",
+      gap: typeof item.gap === "string" ? item.gap.trim() : "",
+    }))
+    .filter((item) => item.question)
+    .slice(0, 12);
+  if (questions.length < 3) throw new Error("Interview prep has too few questions");
+  return { questions, questionsToAsk: stringList(data.questionsToAsk, 5) };
+}
+
+export type LearningPlanItem = { skill: string; why: string; steps: string[]; proof: string; weeks: number };
+export type LearningPlan = { items: LearningPlanItem[] };
+
+const LANGUAGE_NAMES: Record<string, string> = { es: "Spanish", en: "English", fr: "French", zh: "Chinese" };
+
+/** A plan to close the skills that block the most offers, starting from what the candidate knows. */
+export function buildLearningPlanMessages(gaps: { term: string; offers: number }[], candidate: unknown, language: string): ChatMessage[] {
+  const system = `You are a career coach. The candidate keeps meeting job offers that ask for skills their data does not show.
+For each skill, write a practical plan that starts from what the candidate already knows.
+Refer to the person as "the candidate"; never assume their gender.
+- why: one sentence on why it matters for the offers they target, and which of their current skills makes it easier.
+- steps: 3-5 concrete steps (what to study or build), smallest first. Name official documentation or well-known resources by name; no links.
+- proof: one small, real project or result that would let the candidate honestly list the skill on a CV.
+- weeks: realistic part-time weeks to reach a level worth listing.
+Write in ${LANGUAGE_NAMES[language] ?? "English"}.
+
+Return ONLY this JSON object:
+{"items":[{"skill":"...","why":"...","steps":["..."],"proof":"...","weeks":4}]}`;
+  const user = `Candidate data:
+${JSON.stringify(candidate)}
+
+Skills to plan (and how many saved offers ask for each):
+${gaps.map((gap) => `- ${gap.term} (${gap.offers} offers)`).join("\n")}`;
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
+}
+
+export function parseLearningPlan(raw: unknown): LearningPlan {
+  if (!raw || typeof raw !== "object") throw new Error("Learning plan is not an object");
+  const items = (Array.isArray((raw as Record<string, unknown>).items) ? ((raw as Record<string, unknown>).items as unknown[]) : [])
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    .map((item) => ({
+      skill: typeof item.skill === "string" ? item.skill.trim() : "",
+      why: typeof item.why === "string" ? item.why.trim() : "",
+      steps: stringList(item.steps, 5),
+      proof: typeof item.proof === "string" ? item.proof.trim() : "",
+      weeks: clampScore(item.weeks, 52),
+    }))
+    .filter((item) => item.skill && item.steps.length)
+    .slice(0, 5);
+  if (!items.length) throw new Error("The learning plan is empty");
+  return { items };
+}

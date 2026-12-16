@@ -12,16 +12,19 @@ import { extractOfferText, htmlToText, runCvChecks, type CvChecks } from "./chec
 import { fetchPublicPage } from "@/lib/safe-fetch";
 import {
   buildFitMessages,
+  buildInterviewMessages,
   buildLetterMessages,
   buildReviewMessages,
   parseFitResult,
+  parseInterviewPrep,
   parseReviewResult,
   sanitizeLetterHtml,
   type FitResult,
+  type InterviewPrep,
   type JobAnalysis,
   type ReviewResult,
 } from "./prompts";
-import { enqueue, type AnalyzePayload, type GeneratePayload } from "./tasks";
+import { enqueue, type AnalyzePayload, type GeneratePayload, type LetterPayload } from "./tasks";
 
 /** What the UI reads from JobPosting.fitData (the offer analysis is stored apart, in jobAnalysis). */
 export type StoredFit = Omit<FitResult, "analysis"> & { injectionFlags: string[]; model: string; evaluatedAt: string };
@@ -158,6 +161,29 @@ export async function runGenerate(task: Task) {
   await enqueue(task.userId, "analyze", [posting.id], { cvId: saved.id } satisfies AnalyzePayload);
 }
 
+/** Writes the cover letter for a CV generated without one, then checks the pair again. */
+export async function runLetter(task: Task) {
+  const posting = await ownedPosting(task);
+  const { cvId } = (task.payload ?? {}) as LetterPayload;
+  const cv = await prisma.cv_histories.findFirst({
+    where: { id: cvId, userId: task.userId, jobPostingId: posting.id },
+    select: { id: true, coverLetterHtml: true },
+  });
+  if (!cv) throw new PermanentError("The CV no longer exists");
+  if (cv.coverLetterHtml) return;
+
+  const { profile } = await loadCandidate(task.userId);
+  const fit = posting.fitData as unknown as StoredFit | null;
+  const letter = await completeChat(buildLetterMessages(posting, profile, fit), {
+    ...pipelineModel("generate"),
+    maxTokens: 2000,
+    validate: sanitizeLetterHtml,
+  });
+  await prisma.cv_histories.update({ where: { id: cv.id }, data: { coverLetterHtml: letter.content } });
+  await prisma.jobPosting.update({ where: { id: posting.id }, data: { wantsCoverLetter: true } });
+  await enqueue(task.userId, "analyze", [posting.id], { cvId: cv.id } satisfies AnalyzePayload);
+}
+
 const checksSummary = (checks: CvChecks) =>
   [
     `Offer keywords in the CV that the data does not show (possible invention): ${checks.keywords.unsupportedInCv.join(", ") || "none"}`,
@@ -166,6 +192,7 @@ const checksSummary = (checks: CvChecks) =>
     `Figures not found in the data: ${checks.claims.numbers.join(", ") || "none"}`,
     `Certifications not found in the data: ${checks.claims.certifications.join(", ") || "none"}`,
     `Years not found in the data: ${checks.claims.years.join(", ") || "none"}`,
+    `Writing defects: ${checks.quality?.defects.join(" ") || "none"}`,
   ].join("\n");
 
 export async function runAnalyze(task: Task) {
@@ -219,8 +246,38 @@ export async function runAnalyze(task: Task) {
   });
 }
 
+export type StoredInterviewPrep = InterviewPrep & { model: string; generatedAt: string };
+
+export async function runInterview(task: Task) {
+  let posting = await ownedPosting(task);
+  const { profile } = await loadCandidate(task.userId);
+  if (!posting.fitData) posting = await evaluatePosting(posting, profile);
+  const fit = posting.fitData as unknown as StoredFit | null;
+
+  let prep: InterviewPrep | null = null;
+  const reply = await completeChat(buildInterviewMessages(posting, profile, fit), {
+    ...pipelineModel("interview"),
+    maxTokens: 6000,
+    validate: (content) => {
+      prep = parseInterviewPrep(parseJsonReply(content));
+      return content;
+    },
+  });
+  const stored: StoredInterviewPrep = {
+    ...(prep as unknown as InterviewPrep),
+    model: `${reply.provider}:${reply.model}`,
+    generatedAt: new Date().toISOString(),
+  };
+  await prisma.jobPosting.update({
+    where: { id: posting.id },
+    data: { interviewPrep: stored as unknown as Prisma.InputJsonValue },
+  });
+}
+
 export const HANDLERS: Record<string, (task: Task) => Promise<void>> = {
   evaluate: runEvaluate,
   generate: runGenerate,
+  letter: runLetter,
   analyze: runAnalyze,
+  interview: runInterview,
 };

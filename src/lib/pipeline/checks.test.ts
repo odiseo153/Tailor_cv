@@ -71,3 +71,21 @@ describe("extractOfferText", () => {
     expect(extractOfferText("<html><body><header>Logo</header><main><h1>Dev</h1><p>Build APIs</p></main></body></html>")).toBe("Dev\nBuild APIs");
   });
 });
+
+describe("qualityReport", () => {
+  it("names stock phrases, letter length, dashes and repeated words", async () => {
+    const { qualityReport } = await import("./checks");
+    const letter = `<p>Dear team,</p><p>I am excited to apply — I am a team player — truly.</p>`;
+    const report = qualityReport("<ul><li>Built services and maintained services daily</li></ul><p>Results-driven engineer</p>", letter);
+    expect(report.letterWords).toBeLessThan(250);
+    expect(report.defects.join("\n")).toMatch(/CV uses stock phrases: results-driven/);
+    expect(report.defects.join("\n")).toMatch(/Repeated word in one bullet \(services\)/);
+    expect(report.defects.join("\n")).toMatch(/Cover letter uses stock phrases: i am excited, team player/);
+    expect(report.defects.join("\n")).toMatch(/2 em dashes/);
+  });
+
+  it("passes plain, specific writing", async () => {
+    const { qualityReport } = await import("./checks");
+    expect(qualityReport("<ul><li>Built a billing API in Laravel</li></ul>").defects).toEqual([]);
+  });
+});

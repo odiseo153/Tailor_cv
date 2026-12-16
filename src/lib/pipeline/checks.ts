@@ -23,9 +23,17 @@ export type ClaimCheck = {
   years: string[];
 };
 
+export type QualityReport = {
+  /** Concrete defects to fix (stock phrases, letter length, long sentences, repeated words). */
+  defects: string[];
+  letterWords: number | null;
+};
+
 export type CvChecks = {
   keywords: KeywordReport;
   claims: ClaimCheck;
+  /** Absent on checks saved before it existed. */
+  quality?: QualityReport;
   /** True when no claim needs a look. */
   clean: boolean;
   checkedAt: string;
@@ -72,7 +80,12 @@ function hasTerm(foldedText: string, term: string): boolean {
 }
 
 /** Work-arrangement words: they say how the job is done, not what the candidate knows. */
-const GENERIC_TERMS = new Set(["remote", "remoto", "remote work", "hybrid", "hibrido", "full-time", "full time", "part-time", "tiempo completo", "async", "onsite", "presencial"]);
+const GENERIC_TERMS = new Set([
+  "remote", "remoto", "remote work", "trabajo remoto", "hybrid", "hibrido", "full-time", "full time", "part-time",
+  "tiempo completo", "async", "onsite", "presencial",
+  // Regions say where the job is, not a skill.
+  "latam", "latin america", "latinoamerica", "america latina", "americas", "emea", "apac", "worldwide", "anywhere", "global",
+]);
 
 /** Offer terms worth checking: the analysis keywords, skills and tools, short and deduplicated. */
 export function offerTerms(analysis: { keywords?: string[]; skills?: string[]; tools?: string[] } | null | undefined): string[] {
@@ -160,10 +173,67 @@ export function runCvChecks(
   return {
     keywords,
     claims,
+    quality: qualityReport(cvHtml, coverLetterHtml),
     clean:
       !claims.numbers.length && !claims.certifications.length && !claims.years.length && !keywords.unsupportedInCv.length,
     checkedAt: new Date().toISOString(),
   };
+}
+
+/** Stock phrases that make a CV or letter read like a template (English and Spanish). */
+const STOCK_PHRASES = [
+  "i am writing to", "i am excited", "i'm excited", "passionate", "leverage", "delve", "dynamic",
+  "fast-paced", "team player", "synergy", "spearheaded", "proven track record", "in today's",
+  "i believe i would be a great fit", "esteemed", "tapestry", "results-driven", "go-getter",
+  "think outside the box", "me dirijo a usted", "me complace", "apasionado", "apasionada",
+  "proactivo", "proactiva", "trabajo en equipo", "orientado a resultados", "orientada a resultados",
+  "sinergia", "dinámico", "dinámica", "amplia experiencia",
+];
+
+const sentences = (text: string) => text.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+
+function stockPhrases(text: string): string[] {
+  const low = text.toLowerCase();
+  return STOCK_PHRASES.filter((phrase) => new RegExp(`(?<![\\p{L}])${escapeRegExp(phrase)}(?![\\p{L}])`, "u").test(low));
+}
+
+/**
+ * Deterministic writing checks (ported from job-hunt-agents documents/quality.py): they name
+ * concrete defects instead of a vague score, so they cannot be argued with.
+ */
+export function qualityReport(cvHtml: string, coverLetterHtml?: string | null): QualityReport {
+  const defects: string[] = [];
+  const cvText = htmlToText(cvHtml);
+
+  const cvStock = stockPhrases(cvText);
+  if (cvStock.length) defects.push(`CV uses stock phrases: ${cvStock.join(", ")}.`);
+
+  for (const item of cvHtml.match(/<li[^>]*>[\s\S]*?<\/li>/gi) ?? []) {
+    const plain = htmlToText(item).replace(/\([^)]*\)/g, " ");
+    const words = (plain.match(/\b[a-záéíóúñ]{5,}\b/g) ?? []).map((w) => w.toLowerCase());
+    const repeated = [...new Set(words.filter((w, i) => words.indexOf(w) !== i))];
+    if (repeated.length) {
+      defects.push(`Repeated word in one bullet (${repeated.join(", ")}): "${plain.slice(0, 80)}..."`);
+      break;
+    }
+  }
+
+  let letterWords: number | null = null;
+  if (coverLetterHtml) {
+    const letter = htmlToText(coverLetterHtml);
+    const body = letter
+      .replace(/^(dear|hello|estimad[oa]s?|hola)[^\n]*\n/i, "")
+      .replace(/\n(kind regards|best regards|sincerely|saludos|atentamente|cordialmente)[\s\S]*$/i, "");
+    letterWords = body.split(/\s+/).filter(Boolean).length;
+    if (letterWords < 250 || letterWords > 350) defects.push(`Cover letter is ${letterWords} words; aim for 250-350.`);
+    const letterStock = stockPhrases(letter);
+    if (letterStock.length) defects.push(`Cover letter uses stock phrases: ${letterStock.join(", ")}.`);
+    const dashes = (letter.match(/—/g) ?? []).length;
+    if (dashes > 1) defects.push(`Cover letter has ${dashes} em dashes; use at most one.`);
+    const long = sentences(body).filter((sentence) => sentence.split(/\s+/).length > 30);
+    if (long.length) defects.push(`${long.length} sentence(s) over 30 words in the letter, e.g. "${long[0].slice(0, 90)}..."`);
+  }
+  return { defects, letterWords };
 }
 
 /**

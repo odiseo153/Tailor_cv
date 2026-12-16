@@ -2,8 +2,11 @@ import { NextResponse } from "next/server";
 import { notFound, withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/utils";
 import { firstIssue, UpdatePostingSchema } from "@/lib/pipeline/schemas";
+import { canSetStatus } from "@/lib/pipeline/status";
 
 type Context = { params: Promise<{ id: string }> };
+
+const RESPONSES = new Set(["interview", "offer", "rejected"]);
 
 /** One offer with every CV generated for it and its pipeline tasks. */
 export const GET = withAuth(async (_request: Request, { params }: Context, userId: string) => {
@@ -30,19 +33,24 @@ export const PATCH = withAuth(async (request: Request, { params }: Context, user
   const { id } = await params;
   const parsed = UpdatePostingSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
-  const current = await prisma.jobPosting.findFirst({ where: { id, userId }, select: { appliedAt: true } });
+  const current = await prisma.jobPosting.findFirst({ where: { id, userId }, select: { appliedAt: true, respondedAt: true } });
   if (!current) return notFound();
 
   const { status, notes, wantsCoverLetter } = parsed.data;
+  // "Applied" comes from generating the CV; before that only pending or discarded.
+  if (status && !canSetStatus(status, current.appliedAt)) {
+    return NextResponse.json({ error: "Generate the CV before changing this status" }, { status: 409 });
+  }
   const posting = await prisma.jobPosting.update({
     where: { id },
     data: {
       ...(status ? { status } : {}),
-      ...(status === "applied" && !current.appliedAt ? { appliedAt: new Date() } : {}),
+      // The employer's first answer after applying, for the time-to-response statistic.
+      ...(status && RESPONSES.has(status) && current.appliedAt && !current.respondedAt ? { respondedAt: new Date() } : {}),
       ...(notes !== undefined ? { notes } : {}),
       ...(wantsCoverLetter !== undefined ? { wantsCoverLetter } : {}),
     },
-    select: { id: true, status: true, notes: true, wantsCoverLetter: true, appliedAt: true },
+    select: { id: true, status: true, notes: true, wantsCoverLetter: true, appliedAt: true, respondedAt: true },
   });
   return NextResponse.json({ posting });
 });

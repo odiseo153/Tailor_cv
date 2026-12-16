@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const POSTING_STATUSES = ["new", "selected", "applied", "interview", "offer", "rejected", "discarded"] as const;
+import { POSTING_STATUSES } from "./status";
+
+export { POSTING_STATUSES };
 
 const text = (max: number) => z.string().trim().max(max);
 const optionalText = (max: number) =>
@@ -27,6 +29,11 @@ export const SaveJobSchema = z.object({
 
 export const SaveJobsSchema = z.object({
   jobs: z.array(SaveJobSchema).min(1).max(50),
+  evaluate: z.boolean().optional().default(true),
+});
+
+export const ImportJobSchema = z.object({
+  url: z.string().trim().url().max(2000).refine((url) => /^https?:\/\//i.test(url), "Only http(s) links"),
   evaluate: z.boolean().optional().default(true),
 });
 

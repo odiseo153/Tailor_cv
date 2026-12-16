@@ -15,11 +15,10 @@ const publicRoutes = [
   '/images',
 ];
 
-// API sin sesión: NextAuth, login y registro. El resto de /api exige sesión (401 en JSON).
+// API sin sesión: NextAuth (incluye /api/auth/register) y login. El resto de /api exige sesión (401 en JSON).
 const publicApiRoutes = [
   '/api/auth',
   '/api/apiHandler/login',
-  '/api/apiHandler/register',
 ];
 
 // Rutas accesibles solo para usuarios no autenticados

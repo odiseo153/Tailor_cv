@@ -3,11 +3,13 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/utils";
 
-export type TaskKind = "evaluate" | "generate" | "analyze";
+export type TaskKind = "evaluate" | "generate" | "letter" | "analyze" | "interview";
 export type TaskState = "queued" | "running" | "done" | "failed";
 
 export type GeneratePayload = { templateId?: string | null; language?: string };
 export type AnalyzePayload = { cvId: string };
+/** A cover letter added to a CV that was generated without one. */
+export type LetterPayload = { cvId: string };
 
 export const MAX_ATTEMPTS = 3;
 /** A task left "running" this long (the server restarted mid-task) is claimed again. */

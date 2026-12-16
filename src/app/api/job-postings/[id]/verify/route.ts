@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { notFound, withAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/utils";
 import { fetchPublicPage } from "@/lib/safe-fetch";
+import { atsJobState } from "@/lib/ats/import";
 
 const CLOSED =
   /no longer (accepting|available|open)|job (is|has been) (closed|filled|removed)|this (job|position|posting) (has )?(expired|closed)|position (has been )?filled|ya no est[aá] disponible|oferta (cerrada|finalizada|expirada)|vacante (cerrada|cubierta)/i;
@@ -16,8 +17,16 @@ export const POST = withAuth(async (_request: Request, { params }: { params: Pro
   let state: "active" | "expired" | "uncertain";
   let detail: string;
   try {
-    const page = await fetchPublicPage(posting.url);
-    if (page.status === 404 || page.status === 410) {
+    // On a known ATS its official feed answers better than the page (which may stay up when closed).
+    const fromAts = await atsJobState(posting.url).catch(() => null);
+    const page = fromAts ? null : await fetchPublicPage(posting.url);
+    if (fromAts) {
+      state = fromAts.state;
+      detail = fromAts.detail;
+    } else if (!page) {
+      state = "uncertain";
+      detail = "The link could not be opened";
+    } else if (page.status === 404 || page.status === 410) {
       state = "expired";
       detail = `HTTP ${page.status}`;
     } else if (page.status >= 200 && page.status < 300) {

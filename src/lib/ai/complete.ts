@@ -47,11 +47,13 @@ export function providerOrder(provider?: string, modelId?: string) {
  * The model for a job-pipeline step. A cheap one reads offers and scores fit; the
  * strongest one writes the CV and letter. Override with PIPELINE_<STEP>_MODEL="provider:model".
  */
-export function pipelineModel(step: "evaluate" | "generate" | "review"): { provider?: ProviderName; modelId?: string } {
+export function pipelineModel(step: "evaluate" | "generate" | "review" | "interview" | "insights"): { provider?: ProviderName; modelId?: string } {
   const defaults = {
     evaluate: "deepseek:deepseek-flash",
     generate: "deepseek:deepseek-v4-pro",
     review: "deepseek:deepseek-flash",
+    interview: "deepseek:deepseek-v4-pro",
+    insights: "deepseek:deepseek-flash",
   } as const;
   const value = process.env[`PIPELINE_${step.toUpperCase()}_MODEL`]?.trim() || defaults[step];
   const [provider, ...rest] = value.split(":");

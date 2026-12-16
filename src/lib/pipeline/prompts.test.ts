@@ -47,3 +47,20 @@ describe("sanitizeLetterHtml", () => {
     );
   });
 });
+
+describe("parseInterviewPrep", () => {
+  it("keeps well-formed questions and drops the rest", async () => {
+    const { parseInterviewPrep } = await import("./prompts");
+    const q = (question: string, kind = "technical") => ({ question, kind, why: "w", evidence: ["e1", "e2", "e3", "e4"], approach: "a", gap: "" });
+    const prep = parseInterviewPrep({ questions: [q("One"), q("Two", "odd"), q("Three"), { question: "" }, "junk"], questionsToAsk: ["Team size?"] });
+    expect(prep.questions.map((x) => x.question)).toEqual(["One", "Two", "Three"]);
+    expect(prep.questions[1].kind).toBe("technical");
+    expect(prep.questions[0].evidence).toHaveLength(3);
+    expect(prep.questionsToAsk).toEqual(["Team size?"]);
+  });
+
+  it("rejects a reply with too few questions", async () => {
+    const { parseInterviewPrep } = await import("./prompts");
+    expect(() => parseInterviewPrep({ questions: [{ question: "Only one" }] })).toThrow();
+  });
+});

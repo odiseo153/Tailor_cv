@@ -23,14 +23,16 @@ export const POST = withAuth(async (request: Request, _context: unknown, userId:
 
   const owned = await prisma.jobPosting.findMany({
     where: { userId, id: { in: items.map((item) => item.id) } },
-    select: { id: true, status: true },
+    select: { id: true, appliedAt: true },
   });
   const ownedIds = new Set(owned.map((posting) => posting.id));
+  const now = new Date();
   for (const item of items.filter((item) => ownedIds.has(item.id))) {
     const posting = owned.find((p) => p.id === item.id)!;
     await prisma.jobPosting.update({
       where: { id: item.id },
-      data: { wantsCoverLetter: item.wantsCoverLetter, ...(posting.status === "new" ? { status: "selected" } : {}) },
+      // Generating the CV is the moment the user applies: the offer moves to "applied".
+      data: { wantsCoverLetter: item.wantsCoverLetter, ...(posting.appliedAt ? {} : { status: "applied", appliedAt: now }) },
     });
   }
   const queued = await enqueue(userId, "generate", [...ownedIds], { templateId: templateId ?? null });

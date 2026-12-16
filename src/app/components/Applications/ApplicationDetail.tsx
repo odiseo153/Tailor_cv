@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Download, ExternalLink, Link2, Loader2, Pencil, Save, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Download, ExternalLink, Link2, Loader2, MessagesSquare, Pencil, Save, Wand2, X } from "lucide-react";
 
 import { useI18n } from "@/app/context/I18nContext";
 import { generatePdfViaBrowser } from "@/lib/puppeteer-pdf/client";
@@ -10,51 +10,20 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { errorMessage } from "@/lib/client/http";
+import { ApplicationsApi, type PostingUpdate } from "./ApplicationsApi";
+import { useAction } from "./useAction";
 import {
   FitBadge,
-  jsonOrThrow,
   letterParagraphs,
   paragraphsToLetterHtml,
-  POSTING_STATUSES,
+  statusOptions,
   TaskBadge,
-  type Checks,
-  type FitData,
+  type PostingDetail,
   type PostingStatus,
-  type Signals,
-  type TaskInfo,
 } from "./shared";
-
-type CvVersion = {
-  id: string;
-  createdAt: string;
-  updatedAt: string;
-  html_data: string;
-  coverLetterHtml: string | null;
-  checks: Checks | null;
-};
-
-type Posting = {
-  id: string;
-  url: string;
-  title: string;
-  company: string | null;
-  location: string | null;
-  isRemote: boolean;
-  source: string | null;
-  salary: string | null;
-  postedAt: string | null;
-  description: string;
-  signals: Signals | null;
-  status: PostingStatus;
-  fitScore: number | null;
-  fitData: FitData | null;
-  wantsCoverLetter: boolean;
-  appliedAt: string | null;
-  notes: string | null;
-  cvs: CvVersion[];
-  tasks: (TaskInfo & { createdAt: string })[];
-};
 
 const POLL_MS = 4000;
 
@@ -73,27 +42,26 @@ function Chips({ items, tone }: { items: string[]; tone: string }) {
 
 export default function ApplicationDetail({ id }: { id: string }) {
   const { t, locale } = useI18n();
-  const [posting, setPosting] = useState<Posting | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [posting, setPosting] = useState<PostingDetail | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [cvId, setCvId] = useState<string | null>(null);
   const [editingCv, setEditingCv] = useState(false);
   const [editingLetter, setEditingLetter] = useState(false);
   const [letterDraft, setLetterDraft] = useState("");
   const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
+  const { busy, error, setError, run } = useAction<"update" | "save" | "pdf" | "verify" | "generate" | "letter" | "interview">();
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const load = useCallback(async () => {
     try {
-      const data = await jsonOrThrow<{ posting: Posting }>(await fetch(`/api/job-postings/${id}`, { cache: "no-store" }));
-      setPosting(data.posting);
-      setNotes((current) => current || data.posting.notes || "");
+      const data = await ApplicationsApi.get(id);
+      setPosting(data);
+      setNotes((current) => current || data.notes || "");
       setError(null);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : String(loadError));
+      setError(errorMessage(loadError));
     }
-  }, [id]);
+  }, [id, setError]);
 
   useEffect(() => {
     void load();
@@ -114,41 +82,21 @@ export default function ApplicationDetail({ id }: { id: string }) {
   const formatDate = (value: string) =>
     new Intl.DateTimeFormat(locale || "en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 
-  const patch = async (body: Record<string, unknown>) => {
-    try {
-      await jsonOrThrow(
-        await fetch(`/api/job-postings/${id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }),
-      );
+  const patch = (changes: PostingUpdate) =>
+    run("update", async () => {
+      await ApplicationsApi.update(id, changes);
       await load();
-    } catch (patchError) {
-      setError(patchError instanceof Error ? patchError.message : String(patchError));
-    }
-  };
+    });
 
   const saveCv = async (body: { html?: string; coverLetterHtml?: string | null }) => {
     if (!cv) return;
-    setBusy("save");
-    try {
-      await jsonOrThrow(
-        await fetch(`/api/job-postings/${id}/cvs/${cv.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }),
-      );
+    await run("save", async () => {
+      await ApplicationsApi.saveCv(id, cv.id, body);
       setNotice(t("applications.detail.saved"));
       setEditingCv(false);
       setEditingLetter(false);
       await load();
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : String(saveError));
-    } finally {
-      setBusy(null);
-    }
+    });
   };
 
   const startCvEdit = () => {
@@ -175,8 +123,7 @@ export default function ApplicationDetail({ id }: { id: string }) {
 
   const downloadPdf = async () => {
     if (!cv) return;
-    setBusy("pdf");
-    try {
+    await run("pdf", async () => {
       const blob = await generatePdfViaBrowser(cv.html_data);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -186,24 +133,31 @@ export default function ApplicationDetail({ id }: { id: string }) {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-    } catch (pdfError) {
-      setError(pdfError instanceof Error ? pdfError.message : String(pdfError));
-    } finally {
-      setBusy(null);
-    }
+    });
   };
 
-  const verifyLink = async () => {
-    setBusy("verify");
-    try {
-      await jsonOrThrow(await fetch(`/api/job-postings/${id}/verify`, { method: "POST" }));
+  /** Runs a pipeline request, shows its notice and reloads the offer. */
+  const queue = (key: "verify" | "generate" | "letter" | "interview", request: () => Promise<unknown>, doneNotice?: string) => {
+    setNotice(null);
+    return run(key, async () => {
+      await request();
+      if (doneNotice) setNotice(doneNotice);
       await load();
-    } catch (verifyError) {
-      setError(verifyError instanceof Error ? verifyError.message : String(verifyError));
-    } finally {
-      setBusy(null);
-    }
+    });
   };
+
+  const verifyLink = () => queue("verify", () => ApplicationsApi.verifyLink(id));
+
+  const generateCv = () =>
+    queue(
+      "generate",
+      () => ApplicationsApi.generateCv([{ id, wantsCoverLetter: posting?.wantsCoverLetter ?? false }]),
+      t("applications.generate_queued").replace("{queued}", "1"),
+    );
+
+  const generateLetter = () => queue("letter", () => ApplicationsApi.generateLetter(id), t("applications.letter_queued"));
+
+  const prepareInterview = () => queue("interview", () => ApplicationsApi.prepareInterview(id));
 
   if (!posting) {
     return (
@@ -217,6 +171,9 @@ export default function ApplicationDetail({ id }: { id: string }) {
   const checks = cv?.checks ?? null;
   const letter = letterParagraphs(cv?.coverLetterHtml);
   const linkCheck = posting.signals?.linkCheck;
+  const interviewPending = openTasks.some((task) => task.kind === "interview");
+  const letterPending = busy === "letter" || openTasks.some((task) => task.kind === "letter");
+  const generatePending = busy === "generate" || openTasks.some((task) => task.kind === "generate");
 
   return (
     <div className="space-y-6">
@@ -266,12 +223,12 @@ export default function ApplicationDetail({ id }: { id: string }) {
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Select value={posting.status} onValueChange={(value) => void patch({ status: value })}>
+            <Select value={posting.status} onValueChange={(value) => void patch({ status: value as PostingStatus })}>
               <SelectTrigger className="w-40" aria-label={t("applications.columns.status")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {POSTING_STATUSES.map((status) => (
+                {statusOptions(posting.status, posting.appliedAt).map((status) => (
                   <SelectItem key={status} value={status}>
                     {t(`applications.status.${status}`)}
                   </SelectItem>
@@ -300,6 +257,34 @@ export default function ApplicationDetail({ id }: { id: string }) {
           <Card className="border-slate-200">
             <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
               <CardTitle className="text-lg">{t("applications.detail.cv")}</CardTitle>
+              <div className="flex flex-wrap items-center gap-2">
+                {!cv ? (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        id="detail-letter"
+                        checked={posting.wantsCoverLetter}
+                        onCheckedChange={(value) => {
+                          setPosting((current) => (current ? { ...current, wantsCoverLetter: value } : current));
+                          void patch({ wantsCoverLetter: value });
+                        }}
+                      />
+                      <label htmlFor="detail-letter" className="text-sm text-slate-700">
+                        {t("applications.detail.letter")}
+                      </label>
+                    </div>
+                    <Button size="sm" variant={cv ? "outline" : "default"} onClick={generateCv} disabled={generatePending}>
+                      {generatePending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                      {generatePending
+                        ? t("applications.actions.generating")
+                        : cv
+                          ? t("applications.actions.regenerate")
+                          : posting.wantsCoverLetter
+                            ? t("applications.actions.generate_letter")
+                            : t("applications.actions.generate")}
+                    </Button>
+                  </>
+                ) : null}
               {cv ? (
                 <div className="flex flex-wrap items-center gap-2">
                   {posting.cvs.length > 1 ? (
@@ -341,6 +326,7 @@ export default function ApplicationDetail({ id }: { id: string }) {
                   )}
                 </div>
               ) : null}
+              </div>
             </CardHeader>
             <CardContent>
               {cv ? (
@@ -403,11 +389,93 @@ export default function ApplicationDetail({ id }: { id: string }) {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">{t("applications.detail.no_letter")}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-slate-500">{t("applications.detail.no_letter")}</p>
+                    {cv.id === posting.cvs[0]?.id ? (
+                      <Button size="sm" onClick={generateLetter} disabled={letterPending}>
+                        {letterPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                        {letterPending ? t("applications.actions.generating") : t("applications.actions.letter_only")}
+                      </Button>
+                    ) : null}
+                  </div>
                 )}
               </CardContent>
             </Card>
           ) : null}
+
+          <Card className="border-slate-200">
+            <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
+              <CardTitle className="text-lg">{t("applications.interview.title")}</CardTitle>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={prepareInterview}
+                disabled={busy === "interview" || interviewPending}
+              >
+                {busy === "interview" || interviewPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessagesSquare className="h-4 w-4" />}
+                {posting.interviewPrep ? t("applications.interview.again") : t("applications.interview.prepare")}
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              {interviewPending ? (
+                <p className="text-slate-500">{t("applications.interview.pending")}</p>
+              ) : !posting.interviewPrep ? (
+                <p className="text-slate-500">{t("applications.interview.empty")}</p>
+              ) : (
+                <>
+                  {posting.interviewPrep.questions.map((item, index) => (
+                    <details key={index} className="group rounded-lg border border-slate-200 p-3 open:bg-slate-50">
+                      <summary className="flex cursor-pointer list-none items-start gap-2 font-medium text-slate-900">
+                        <span className="text-slate-400">{index + 1}.</span>
+                        <span className="flex-1">{item.question}</span>
+                        <Badge variant="outline" className="shrink-0 font-normal">
+                          {t(`applications.interview.kind.${item.kind}`)}
+                        </Badge>
+                      </summary>
+                      <div className="mt-3 space-y-2 pl-6 text-slate-700">
+                        {item.why ? <p className="text-slate-500">{item.why}</p> : null}
+                        {item.evidence.length ? (
+                          <div>
+                            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{t("applications.interview.evidence")}</p>
+                            <ul className="list-disc space-y-1 pl-5">
+                              {item.evidence.map((fact) => (
+                                <li key={fact}>{fact}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+                        {item.approach ? (
+                          <div>
+                            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{t("applications.interview.approach")}</p>
+                            <p>{item.approach}</p>
+                          </div>
+                        ) : null}
+                        {item.gap ? (
+                          <p className="rounded-md bg-amber-50 p-2 text-amber-800">
+                            <span className="font-medium">{t("applications.interview.gap")}: </span>
+                            {item.gap}
+                          </p>
+                        ) : null}
+                      </div>
+                    </details>
+                  ))}
+                  {posting.interviewPrep.questionsToAsk.length ? (
+                    <div className="space-y-1 pt-2">
+                      <p className="font-medium text-slate-900">{t("applications.interview.to_ask")}</p>
+                      <ul className="list-disc space-y-1 pl-5 text-slate-700">
+                        {posting.interviewPrep.questionsToAsk.map((question) => (
+                          <li key={question}>{question}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  <p className="text-xs text-slate-400">
+                    {posting.interviewPrep.model} · {formatDate(posting.interviewPrep.generatedAt)}
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
 
           <Card className="border-slate-200">
             <CardHeader>
@@ -502,6 +570,25 @@ export default function ApplicationDetail({ id }: { id: string }) {
                         />
                       )}
                     </div>
+                    {checks.quality ? (
+                      <div className="space-y-1">
+                        <p className="font-medium text-slate-900">
+                          {t("applications.detail.quality")}
+                          {checks.quality.letterWords !== null
+                            ? ` · ${t("applications.detail.letter_words").replace("{n}", String(checks.quality.letterWords))}`
+                            : ""}
+                        </p>
+                        {checks.quality.defects.length ? (
+                          <ul className="list-disc space-y-1 pl-5 text-amber-800">
+                            {checks.quality.defects.map((item) => (
+                              <li key={item}>{item}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-emerald-700">{t("applications.detail.quality_clean")}</p>
+                        )}
+                      </div>
+                    ) : null}
                     {checks.review ? (
                       <div className="space-y-2 border-t border-slate-100 pt-3">
                         <p className="font-medium text-slate-900">

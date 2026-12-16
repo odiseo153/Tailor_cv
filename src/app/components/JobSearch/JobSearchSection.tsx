@@ -6,6 +6,8 @@ import { ListChecks, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { useI18n } from "@/app/context/I18nContext";
+import { ApplicationsApi } from "@/app/components/Applications/ApplicationsApi";
+import { errorMessage as messageOf } from "@/lib/client/http";
 import type {
   JobSearchPagination,
   TailorCVJob,
@@ -196,30 +198,22 @@ export default function JobSearchSection({
     setIsSaving(true);
     setSaveMessage(null);
     try {
-      const response = await fetch("/api/job-postings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          evaluate: true,
-          jobs: chosen.map((job) => ({
-            jobUrl: job.jobUrl,
-            title: job.title,
-            companyName: job.companyName,
-            locationLabel: job.locationLabel,
-            isRemote: job.isRemote,
-            source: job.source,
-            salaryLabel: job.salaryLabel,
-            postedAt: job.postedAt,
-            description: job.description,
-            signals: { ...job.signals, logoUrl: job.logoUrl },
-          })),
-        }),
+      const payload = await ApplicationsApi.save(
+        chosen.map((job) => ({
+          jobUrl: job.jobUrl,
+          title: job.title,
+          companyName: job.companyName,
+          locationLabel: job.locationLabel,
+          isRemote: job.isRemote,
+          source: job.source,
+          salaryLabel: job.salaryLabel,
+          postedAt: job.postedAt,
+          description: job.description,
+          signals: { ...job.signals, logoUrl: job.logoUrl },
+        })),
+      ).catch((saveError) => {
+        throw new Error(`${t("job_search.select.save_error")}: ${messageOf(saveError)}`);
       });
-      const payload = await response.json().catch(() => null);
-      if (!response.ok) {
-        const label = t("job_search.select.save_error");
-        throw new Error(payload?.error ? `${label}: ${payload.error}` : label);
-      }
       setSaveMessage(
         t("job_search.select.saved")
           .replace("{saved}", String(payload.saved))
@@ -227,7 +221,7 @@ export default function JobSearchSection({
       );
       setSelectedJobs(new Map());
     } catch (error) {
-      setSaveMessage(error instanceof Error ? error.message : String(error));
+      setSaveMessage(messageOf(error));
     } finally {
       setIsSaving(false);
     }

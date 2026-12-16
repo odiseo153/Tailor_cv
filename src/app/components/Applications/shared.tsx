@@ -2,8 +2,14 @@
 
 import { Badge } from "@/components/ui/badge";
 
-export const POSTING_STATUSES = ["new", "selected", "applied", "interview", "offer", "rejected", "discarded"] as const;
-export type PostingStatus = (typeof POSTING_STATUSES)[number];
+export { POSTING_STATUSES, allowedStatuses, type PostingStatus } from "@/lib/pipeline/status";
+import { allowedStatuses, type PostingStatus } from "@/lib/pipeline/status";
+
+/** Options for a posting's status picker; keeps the current value even if it is no longer allowed. */
+export function statusOptions(status: PostingStatus, appliedAt: string | null): readonly PostingStatus[] {
+  const allowed = allowedStatuses(appliedAt);
+  return allowed.includes(status) ? allowed : [status, ...allowed];
+}
 
 export type TaskInfo = { id: string; kind: string; state: string; error: string | null; attempts: number };
 
@@ -24,6 +30,7 @@ export type FitData = {
 export type Checks = {
   keywords: { matched: string[]; unsupportedInCv?: string[]; missingSupported: string[]; gaps: string[]; score: number };
   claims: { numbers: string[]; certifications: string[]; years: string[] };
+  quality?: { defects: string[]; letterWords: number | null };
   clean: boolean;
   checkedAt: string;
   review?: {
@@ -34,6 +41,20 @@ export type Checks = {
     fabrications: string[];
   };
   reviewError?: string;
+};
+
+export type InterviewPrep = {
+  questions: {
+    question: string;
+    kind: "technical" | "behavioral" | "motivation" | "gap";
+    why: string;
+    evidence: string[];
+    approach: string;
+    gap: string;
+  }[];
+  questionsToAsk: string[];
+  model: string;
+  generatedAt: string;
 };
 
 export type Signals = {
@@ -102,8 +123,61 @@ export const paragraphsToLetterHtml = (text: string) =>
     .map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`)
     .join("\n");
 
-export async function jsonOrThrow<T>(response: Response): Promise<T> {
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(payload?.error || `HTTP ${response.status}`);
-  return payload as T;
-}
+export type PostingRow = {
+  id: string;
+  url: string;
+  title: string;
+  company: string | null;
+  location: string | null;
+  isRemote: boolean;
+  source: string | null;
+  salary: string | null;
+  signals: Signals | null;
+  status: PostingStatus;
+  fitScore: number | null;
+  fitData: FitData | null;
+  wantsCoverLetter: boolean;
+  appliedAt: string | null;
+  createdAt: string;
+  latestCv: {
+    id: string;
+    createdAt: string;
+    checks: Checks | null;
+    hasLetter: boolean;
+  } | null;
+  tasks: TaskInfo[];
+};
+
+export type Template = { id: string; name: string; isDefault: boolean };
+
+export type CvVersion = {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  html_data: string;
+  coverLetterHtml: string | null;
+  checks: Checks | null;
+};
+
+export type PostingDetail = {
+  id: string;
+  url: string;
+  title: string;
+  company: string | null;
+  location: string | null;
+  isRemote: boolean;
+  source: string | null;
+  salary: string | null;
+  postedAt: string | null;
+  description: string;
+  signals: Signals | null;
+  status: PostingStatus;
+  fitScore: number | null;
+  fitData: FitData | null;
+  wantsCoverLetter: boolean;
+  appliedAt: string | null;
+  notes: string | null;
+  interviewPrep: InterviewPrep | null;
+  cvs: CvVersion[];
+  tasks: (TaskInfo & { createdAt: string })[];
+};
