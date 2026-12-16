@@ -12,6 +12,8 @@ import { extractOfferText, htmlToText, runCvChecks, type CvChecks } from "./chec
 import { fetchPublicPage } from "@/lib/safe-fetch";
 import {
   buildFitMessages,
+  buildImproveCvMessages,
+  buildImproveLetterMessages,
   buildInterviewMessages,
   buildLetterMessages,
   buildReviewMessages,
@@ -24,11 +26,20 @@ import {
   type JobAnalysis,
   type ReviewResult,
 } from "./prompts";
-import { enqueue, type AnalyzePayload, type GeneratePayload, type LetterPayload } from "./tasks";
+import { comparableScores, hasIssues, improvementIssues, isImprovement } from "./improve";
+import { enqueue, type AnalyzePayload, type GeneratePayload, type ImprovePayload, type LetterPayload } from "./tasks";
 
 /** What the UI reads from JobPosting.fitData (the offer analysis is stored apart, in jobAnalysis). */
 export type StoredFit = Omit<FitResult, "analysis"> & { injectionFlags: string[]; model: string; evaluatedAt: string };
-export type StoredChecks = CvChecks & { review?: ReviewResult; reviewError?: string };
+export type ImproveAttempt = { at: string; rounds: number; kept: boolean; before: number; after: number; newCvId: string | null };
+export type StoredChecks = CvChecks & {
+  review?: ReviewResult;
+  reviewError?: string;
+  /** Result of the last quality-loop run on this version. */
+  improveAttempt?: ImproveAttempt;
+  /** The version this one was improved from. */
+  improvedFrom?: string;
+};
 
 async function ownedPosting(task: Task): Promise<JobPosting> {
   if (!task.jobPostingId) throw new PermanentError("The task has no job posting");
@@ -195,6 +206,44 @@ const checksSummary = (checks: CvChecks) =>
     `Writing defects: ${checks.quality?.defects.join(" ") || "none"}`,
   ].join("\n");
 
+/** Deterministic checks of a CV (and letter), plus the AI review when the user turned it on. */
+async function assessCv(
+  posting: JobPosting,
+  profile: unknown,
+  aiReview: boolean,
+  cvHtml: string,
+  coverLetterHtml: string | null,
+): Promise<StoredChecks> {
+  const checks: StoredChecks = runCvChecks(cvHtml, posting.jobAnalysis as unknown as JobAnalysis | null, profile, coverLetterHtml);
+  if (!aiReview) return checks;
+  try {
+    const hasLetter = Boolean(coverLetterHtml);
+    let review: ReviewResult | null = null;
+    await completeChat(
+      buildReviewMessages(
+        posting,
+        profile,
+        htmlToText(cvHtml),
+        coverLetterHtml ? htmlToText(coverLetterHtml) : null,
+        checksSummary(checks),
+      ),
+      {
+        ...pipelineModel("review"),
+        maxTokens: 2500,
+        validate: (content) => {
+          review = parseReviewResult(parseJsonReply(content), hasLetter);
+          return content;
+        },
+      },
+    );
+    checks.review = review ?? undefined;
+  } catch (error) {
+    // The deterministic checks still count; the review is optional.
+    checks.reviewError = error instanceof Error ? error.message : String(error);
+  }
+  return checks;
+}
+
 export async function runAnalyze(task: Task) {
   const posting = await ownedPosting(task);
   const { cvId } = (task.payload ?? {}) as AnalyzePayload;
@@ -204,45 +253,98 @@ export async function runAnalyze(task: Task) {
   });
   if (!cv) throw new PermanentError("The CV no longer exists");
   const { profile, aiReview } = await loadCandidate(task.userId);
-
-  const checks: StoredChecks = runCvChecks(
-    cv.html_data,
-    posting.jobAnalysis as unknown as JobAnalysis | null,
-    profile,
-    cv.coverLetterHtml,
-  );
-
-  if (aiReview) {
-    try {
-      const hasLetter = Boolean(cv.coverLetterHtml);
-      let review: ReviewResult | null = null;
-      await completeChat(
-        buildReviewMessages(
-          posting,
-          profile,
-          htmlToText(cv.html_data),
-          cv.coverLetterHtml ? htmlToText(cv.coverLetterHtml) : null,
-          checksSummary(checks),
-        ),
-        {
-          ...pipelineModel("review"),
-          maxTokens: 2500,
-          validate: (content) => {
-            review = parseReviewResult(parseJsonReply(content), hasLetter);
-            return content;
-          },
-        },
-      );
-      checks.review = review ?? undefined;
-    } catch (error) {
-      // The deterministic checks still count; the review is optional.
-      checks.reviewError = error instanceof Error ? error.message : String(error);
-    }
-  }
-
+  const checks = await assessCv(posting, profile, aiReview, cv.html_data, cv.coverLetterHtml);
   await prisma.cv_histories.update({
     where: { id: cv.id },
     data: { checks: checks as unknown as Prisma.InputJsonValue },
+  });
+}
+
+/** Rounds of revise-and-check per request; each one costs a CV call, a letter call and a review. */
+const IMPROVE_ROUNDS = 2;
+
+/**
+ * Quality loop: revises the CV (and letter) with the fixes its checks found, checks the result
+ * again and keeps it as a new version only if it is better. Stops when nothing is left to fix,
+ * a round brings no gain, or after IMPROVE_ROUNDS.
+ */
+export async function runImprove(task: Task) {
+  const posting = await ownedPosting(task);
+  const { cvId } = (task.payload ?? {}) as ImprovePayload;
+  const original = await prisma.cv_histories.findFirst({
+    where: { id: cvId, userId: task.userId, jobPostingId: posting.id },
+    select: { id: true, html_data: true, coverLetterHtml: true, checks: true, cv_template_id: true, offer: true },
+  });
+  if (!original) throw new PermanentError("The CV no longer exists");
+  const { profile, aiReview } = await loadCandidate(task.userId);
+  const fit = posting.fitData as unknown as StoredFit | null;
+
+  const originalChecks =
+    (original.checks as unknown as StoredChecks | null) ??
+    (await assessCv(posting, profile, aiReview, original.html_data, original.coverLetterHtml));
+  let best = { html: original.html_data, letter: original.coverLetterHtml, checks: originalChecks };
+  let rounds = 0;
+
+  while (rounds < IMPROVE_ROUNDS) {
+    const issues = improvementIssues(best.checks, Boolean(best.letter));
+    if (!hasIssues(issues)) break;
+    rounds++;
+
+    const html = issues.cv.length
+      ? (
+          await completeChat(buildImproveCvMessages(posting, profile, best.html, issues.cv), {
+            ...pipelineModel("improve"),
+            validate: validateGeneratedCvHtml,
+          })
+        ).content
+      : best.html;
+    const letter =
+      best.letter && issues.letter.length
+        ? (
+            await completeChat(buildImproveLetterMessages(posting, profile, fit, htmlToText(best.letter), issues.letter), {
+              ...pipelineModel("improve"),
+              maxTokens: 2000,
+              validate: sanitizeLetterHtml,
+            })
+          ).content
+        : best.letter;
+
+    const checks = await assessCv(posting, profile, aiReview, html, letter);
+    if (!isImprovement(best.checks, checks)) break;
+    best = { html, letter, checks };
+  }
+
+  const kept = best.html !== original.html_data || best.letter !== original.coverLetterHtml;
+  const scores = comparableScores(originalChecks, best.checks);
+  let newCvId: string | null = null;
+  if (kept) {
+    const saved = await prisma.cv_histories.create({
+      data: {
+        userId: task.userId,
+        html_data: best.html,
+        offer: original.offer,
+        cv_template_id: original.cv_template_id,
+        jobPostingId: posting.id,
+        coverLetterHtml: best.letter,
+        checks: { ...best.checks, improvedFrom: original.id } as unknown as Prisma.InputJsonValue,
+      },
+      select: { id: true },
+    });
+    newCvId = saved.id;
+  }
+
+  // The outcome stays on the version that was improved, so the UI can say what happened.
+  const attempt: ImproveAttempt = {
+    at: new Date().toISOString(),
+    rounds,
+    kept,
+    before: scores.before,
+    after: scores.after,
+    newCvId,
+  };
+  await prisma.cv_histories.update({
+    where: { id: original.id },
+    data: { checks: { ...originalChecks, improveAttempt: attempt } as unknown as Prisma.InputJsonValue },
   });
 }
 
@@ -278,6 +380,7 @@ export const HANDLERS: Record<string, (task: Task) => Promise<void>> = {
   evaluate: runEvaluate,
   generate: runGenerate,
   letter: runLetter,
+  improve: runImprove,
   analyze: runAnalyze,
   interview: runInterview,
 };

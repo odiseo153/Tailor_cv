@@ -725,7 +725,8 @@
       "running": "running",
       "failed": "failed",
       "interview": "Interview",
-      "letter": "Writing letter"
+      "letter": "Writing letter",
+      "improve": "Improving CV"
     },
     "status": {
       "new": "待处理",
@@ -815,7 +816,17 @@
       "generating": "Generating...",
       "letter_only": "Generate cover letter"
     },
-    "letter_queued": "Cover letter queued. It appears here when ready."
+    "letter_queued": "Cover letter queued. It appears here when ready.",
+    "improve": {
+      "button": "Improve CV",
+      "running": "Improving...",
+      "hint": "Fixes what the checks and the review found, checks again and saves a new version only if it is better.",
+      "queued": "Improvement queued. A better version will appear as a new version.",
+      "improved": "Automatically improved version: {before} → {after}.",
+      "not_better": "The revision did not beat this version ({score}); the current one stays.",
+      "nothing": "There was nothing to fix.",
+      "superseded": "A newer, improved version exists."
+    }
   },
   "insights": {
     "nav": "Insights",

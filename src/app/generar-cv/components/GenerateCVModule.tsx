@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import {
   TextIcon,
   ImageIcon,
+  FileText as FileTextIcon,
   BriefcaseIcon,
   Check,
   FileSearch,
@@ -86,7 +87,7 @@ export function GenerateCVModule() {
   const [informacion, setInformacion] = useState("");
   const [data, setData] = useState<{ html: string } | null>(null);
   const [previewPageBreaks, setPreviewPageBreaks] = useState<number[]>([0]);
-  const [ofertaType, setOfertaType] = useState<"image" | "text">("text");
+  const [ofertaType, setOfertaType] = useState<"image" | "pdf" | "text">("text");
   const [isLoading, setIsLoading] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
@@ -962,6 +963,7 @@ export function GenerateCVModule() {
                 <div className="flex gap-2">
                   {([
                     { type: "image", icon: ImageIcon, label: "IMG" },
+                    { type: "pdf", icon: FileTextIcon, label: "PDF" },
                     { type: "text", icon: TextIcon, label: "TXT" },
                   ] as const).map(({ type, icon: Icon, label }) => (
                     <Button
@@ -989,7 +991,8 @@ export function GenerateCVModule() {
                 ) : (
                   <Input
                     type="file"
-                    accept="image/jpeg,image/png,image/gif,image/webp"
+                    key={ofertaType}
+                    accept={ofertaType === "pdf" ? "application/pdf" : "image/jpeg,image/png,image/gif,image/webp"}
                     onChange={(e) =>
                       handleFileChange(e, setOfertaLaboral as any)
                     }

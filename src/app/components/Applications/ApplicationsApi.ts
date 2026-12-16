@@ -58,6 +58,11 @@ export class ApplicationsApi {
     return requestJson<{ queued: number }>(`${base}/${id}/letter`, { method: "POST" });
   }
 
+  /** Quality loop on the latest CV: revised with its fixes, kept only if it checks better. */
+  static improve(id: string) {
+    return requestJson<{ queued: number }>(`${base}/${id}/improve`, { method: "POST" });
+  }
+
   static prepareInterview(id: string) {
     return requestJson<{ queued: number }>(`${base}/${id}/interview`, { method: "POST" });
   }

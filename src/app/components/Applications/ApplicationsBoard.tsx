@@ -24,7 +24,16 @@ import { Switch } from "@/components/ui/switch";
 import { errorMessage } from "@/lib/client/http";
 import { ApplicationsApi, type PostingUpdate } from "./ApplicationsApi";
 import { useAction } from "./useAction";
-import { FitBadge, POSTING_STATUSES, statusOptions, TaskBadge, type PostingRow, type PostingStatus, type Template } from "./shared";
+import {
+  canImprove,
+  FitBadge,
+  POSTING_STATUSES,
+  statusOptions,
+  TaskBadge,
+  type PostingRow,
+  type PostingStatus,
+  type Template,
+} from "./shared";
 
 const POLL_MS = 4000;
 
@@ -41,7 +50,7 @@ export default function ApplicationsBoard() {
   const [templateId, setTemplateId] = useState<string>("default");
   const [aiReview, setAiReview] = useState(false);
   const [importUrl, setImportUrl] = useState("");
-  const { busy, error, setError, run } = useAction<"load" | "generate" | "letter" | "evaluate" | "import" | "update">();
+  const { busy, error, setError, run } = useAction<"load" | "generate" | "letter" | "improve" | "evaluate" | "import" | "update">();
 
   const load = useCallback(async () => {
     try {
@@ -116,6 +125,15 @@ export default function ApplicationsBoard() {
     await run("letter", async () => {
       await ApplicationsApi.generateLetter(id);
       setNotice(t("applications.letter_queued"));
+      await load();
+    });
+  };
+
+  const improve = async (id: string) => {
+    setNotice(null);
+    await run("improve", async () => {
+      await ApplicationsApi.improve(id);
+      setNotice(t("applications.improve.queued"));
       await load();
     });
   };
@@ -349,6 +367,9 @@ export default function ApplicationsBoard() {
                 const writingLetter = posting.tasks.some(
                   (task) => task.kind === "letter" && (task.state === "queued" || task.state === "running"),
                 );
+                const improving = posting.tasks.some(
+                  (task) => task.kind === "improve" && (task.state === "queued" || task.state === "running"),
+                );
                 const checks = posting.latestCv?.checks;
                 return (
                   <tr key={posting.id} className={selected.has(posting.id) ? "bg-primary/5" : undefined}>
@@ -458,7 +479,7 @@ export default function ApplicationsBoard() {
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="outline" size="sm" aria-label={`${t("applications.actions.title")}: ${posting.title}`}>
-                            {generating || writingLetter ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                            {generating || writingLetter || improving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                             {t("applications.actions.title")}
                             <ChevronDown className="h-4 w-4" />
                           </Button>
@@ -488,6 +509,15 @@ export default function ApplicationsBoard() {
                               <DropdownMenuItem disabled={writingLetter} onSelect={() => void generateLetter(posting.id)}>
                                 <Wand2 className="h-4 w-4" />
                                 {t("applications.actions.letter_only")}
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                            </>
+                          ) : null}
+                          {posting.latestCv && canImprove(posting.latestCv.checks, posting.latestCv.hasLetter) ? (
+                            <>
+                              <DropdownMenuItem disabled={improving} onSelect={() => void improve(posting.id)}>
+                                <Sparkles className="h-4 w-4" />
+                                {t("applications.improve.button")}
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                             </>

@@ -64,6 +64,8 @@ async function callAIWithFallback(
   return payload.content;
 }
 
+const offerTextCache = new WeakMap<File, string>();
+
 export class CVHandler {
   private async fileToBase64(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -81,87 +83,29 @@ export class CVHandler {
       .replace(/\n{3,}/g, "\n\n");
   }
 
-  private async processFileWithDeepSeek(params: {
-    action: "extract" | "template";
-    file: File;
-    fileType?: "image" | "pdf";
-  }): Promise<string> {
-    const { action, file, fileType } = params;
-    const fileData = await this.fileToBase64(file);
-
+  /**
+   * Text of an offer uploaded as a PDF or an image, read on the server (PDF text layer or OCR).
+   * Cached per file, so analysing the offer and then creating the CV read it once.
+   */
+  private async getOfferTextFromFile(file: File, fileType: "image" | "pdf", progressCallback?: ProgressCallback): Promise<string> {
+    const cached = offerTextCache.get(file);
+    if (cached) return cached;
+    progressCallback?.onProgress?.(15);
     const res = await fetch("/api/cv-file", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action,
-        fileType,
-        fileData,
-        mimeType: file.type,
-      }),
+      body: JSON.stringify({ action: "offer-text", fileType, fileData: await this.fileToBase64(file), mimeType: file.type }),
     });
-
-    const responseText = await res.text();
-    let payload: { content?: string; error?: string } | null = null;
-
-    try {
-      payload = responseText ? JSON.parse(responseText) : null;
-    } catch {
-      payload = null;
-    }
-
+    const payload: { text?: string; error?: string } | null = await res.json().catch(() => null);
     if (!res.ok) {
       throwIfCreditsError(payload);
-      throw new Error(
-        payload?.error ||
-          responseText ||
-          `File AI request failed with status ${res.status}`,
-      );
+      throw new Error(payload?.error || `Could not read the offer file (HTTP ${res.status})`);
     }
-
-    if (!payload?.content) {
-      throw new Error("File AI response did not include generated content");
-    }
-
-    return payload.content;
-  }
-
-  async getInfoFromFile(
-    file: File,
-    fileType: "image" | "pdf",
-    progressCallback?: ProgressCallback,
-  ): Promise<any> {
-    progressCallback?.onProgress?.(10);
-    try {
-      progressCallback?.onProgress?.(25);
-      const responseText = await this.processFileWithDeepSeek({
-        action: "extract",
-        file,
-        fileType,
-      });
-      progressCallback?.onInfoProcessed?.();
-      progressCallback?.onProgress?.(50);
-
-      return jsonrepair(responseText);
-    } catch (error) {
-      console.error("Error extracting CV info:", error);
-      if (error instanceof AICreditsError) throw error;
-      throw new Error(`Failed to process ${fileType} file: ${error}`);
-    }
-  }
-
-  async getPlantillaFromPdf(file: File): Promise<string> {
-    try {
-      return this.cleanGeneratedContent(
-        await this.processFileWithDeepSeek({
-          action: "template",
-          file,
-        }),
-        "html",
-      );
-    } catch (error) {
-      console.error("Error generating template:", error);
-      throw new Error(`Failed to generate template: ${error}`);
-    }
+    if (!payload?.text) throw new Error("Could not read the offer file");
+    offerTextCache.set(file, payload.text);
+    progressCallback?.onInfoProcessed?.();
+    progressCallback?.onProgress?.(50);
+    return payload.text;
   }
 
   async getPlantillaById(templateId: string): Promise<string> {
@@ -357,13 +301,7 @@ export class CVHandler {
       ofertaTexto = ofertaData as string;
       progressCallback?.onProgress?.(50);
     } else {
-      const infoCV = await this.getInfoFromFile(
-        ofertaData as File,
-        ofertaType,
-        progressCallback,
-      );
-      ofertaTexto =
-        typeof ofertaData === "string" ? ofertaData : JSON.stringify(infoCV);
+      ofertaTexto = await this.getOfferTextFromFile(ofertaData as File, ofertaType, progressCallback);
       progressCallback?.onProgress?.(60);
     }
 
@@ -467,15 +405,11 @@ Return ONLY the JSON object.`;
         progressCallback?.onInfoProcessed?.();
         progressCallback?.onProgress?.(50);
       } else {
-        ofertaTexto = JSON.stringify(
-          await this.getInfoFromFile(oferta as File, ofertaType, progressCallback),
-        );
+        ofertaTexto = await this.getOfferTextFromFile(oferta as File, ofertaType, progressCallback);
       }
 
       let plantillaHTML: string | null = null;
-      if (plantilla && typeof plantilla !== "string") {
-        plantillaHTML = await this.getPlantillaFromPdf(plantilla);
-      } else if (templateId) {
+      if (templateId) {
         plantillaHTML = await this.getPlantillaById(templateId);
       } else if (typeof plantilla === "string") {
         plantillaHTML = plantilla;

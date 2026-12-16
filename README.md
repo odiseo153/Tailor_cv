@@ -218,6 +218,7 @@ npm run seed     # Seed base
 - `POST /api/job-postings/:id/verify`: comprobar si el enlace sigue abierto (API oficial del ATS si la hay, si no la pagina; protegido contra SSRF).
 - `POST /api/job-postings/import`: guardar una oferta desde su enlace. Greenhouse, Lever, Ashby, SmartRecruiters, Workable y Recruitee se leen de su API publica; otras paginas, de sus datos JSON-LD o su texto.
 - `POST /api/job-postings/:id/letter`: encolar solo la carta de presentacion para el ultimo CV de la oferta, si se genero sin ella.
+- `POST /api/job-postings/:id/improve`: bucle de calidad sobre el ultimo CV: corrige lo que senalan las comprobaciones y la revision con IA, vuelve a revisar (hasta 2 rondas) y guarda una version nueva solo si puntua mejor sin anadir datos no respaldados.
 - `POST /api/job-postings/:id/interview`: encolar la preparacion de entrevista (8-12 preguntas con tu evidencia y las brechas a reconocer).
 - `GET /api/insights`: estadisticas del proceso y habilidades que mas bloquean tus ofertas (sin IA). `POST /api/insights/plan`: plan de aprendizaje con IA para las 5 primeras.
 - `GET /api/account/export`: descargar todos tus datos en JSON. `DELETE /api/account`: borrar la cuenta y todo lo vinculado (pide la contrasena).

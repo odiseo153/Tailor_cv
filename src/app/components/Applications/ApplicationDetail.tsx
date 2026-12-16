@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Download, ExternalLink, Link2, Loader2, MessagesSquare, Pencil, Save, Wand2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Download, ExternalLink, Link2, Loader2, MessagesSquare, Pencil, Save, Sparkles, Wand2, X } from "lucide-react";
 
 import { useI18n } from "@/app/context/I18nContext";
 import { generatePdfViaBrowser } from "@/lib/puppeteer-pdf/client";
@@ -19,6 +19,7 @@ import {
   FitBadge,
   letterParagraphs,
   paragraphsToLetterHtml,
+  canImprove,
   statusOptions,
   TaskBadge,
   type PostingDetail,
@@ -49,7 +50,7 @@ export default function ApplicationDetail({ id }: { id: string }) {
   const [editingLetter, setEditingLetter] = useState(false);
   const [letterDraft, setLetterDraft] = useState("");
   const [notes, setNotes] = useState("");
-  const { busy, error, setError, run } = useAction<"update" | "save" | "pdf" | "verify" | "generate" | "letter" | "interview">();
+  const { busy, error, setError, run } = useAction<"update" | "save" | "pdf" | "verify" | "generate" | "letter" | "improve" | "interview">();
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const load = useCallback(async () => {
@@ -137,7 +138,7 @@ export default function ApplicationDetail({ id }: { id: string }) {
   };
 
   /** Runs a pipeline request, shows its notice and reloads the offer. */
-  const queue = (key: "verify" | "generate" | "letter" | "interview", request: () => Promise<unknown>, doneNotice?: string) => {
+  const queue = (key: "verify" | "generate" | "letter" | "improve" | "interview", request: () => Promise<unknown>, doneNotice?: string) => {
     setNotice(null);
     return run(key, async () => {
       await request();
@@ -157,6 +158,8 @@ export default function ApplicationDetail({ id }: { id: string }) {
 
   const generateLetter = () => queue("letter", () => ApplicationsApi.generateLetter(id), t("applications.letter_queued"));
 
+  const improveCv = () => queue("improve", () => ApplicationsApi.improve(id), t("applications.improve.queued"));
+
   const prepareInterview = () => queue("interview", () => ApplicationsApi.prepareInterview(id));
 
   if (!posting) {
@@ -172,6 +175,11 @@ export default function ApplicationDetail({ id }: { id: string }) {
   const letter = letterParagraphs(cv?.coverLetterHtml);
   const linkCheck = posting.signals?.linkCheck;
   const interviewPending = openTasks.some((task) => task.kind === "interview");
+  const improvePending = busy === "improve" || openTasks.some((task) => task.kind === "improve");
+  const isLatestCv = Boolean(cv && cv.id === posting.cvs[0]?.id);
+  const previousAttempt = checks?.improvedFrom
+    ? posting.cvs.find((version) => version.id === checks.improvedFrom)?.checks?.improveAttempt
+    : undefined;
   const letterPending = busy === "letter" || openTasks.some((task) => task.kind === "letter");
   const generatePending = busy === "generate" || openTasks.some((task) => task.kind === "generate");
 
@@ -537,10 +545,33 @@ export default function ApplicationDetail({ id }: { id: string }) {
 
           {cv ? (
             <Card className="border-slate-200">
-              <CardHeader>
+              <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
                 <CardTitle className="text-lg">{t("applications.detail.checks")}</CardTitle>
+                {isLatestCv && (improvePending || canImprove(checks, Boolean(cv.coverLetterHtml))) ? (
+                  <Button size="sm" onClick={improveCv} disabled={improvePending} title={t("applications.improve.hint")}>
+                    {improvePending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                    {improvePending ? t("applications.improve.running") : t("applications.improve.button")}
+                  </Button>
+                ) : null}
               </CardHeader>
               <CardContent className="space-y-4 text-sm">
+                {previousAttempt ? (
+                  <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">
+                    {t("applications.improve.improved")
+                      .replace("{before}", String(previousAttempt.before))
+                      .replace("{after}", String(previousAttempt.after))}
+                  </p>
+                ) : null}
+                {checks?.improveAttempt && !checks.improveAttempt.kept && !improvePending ? (
+                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
+                    {checks.improveAttempt.rounds
+                      ? t("applications.improve.not_better").replace("{score}", String(checks.improveAttempt.before))
+                      : t("applications.improve.nothing")}
+                  </p>
+                ) : null}
+                {checks?.improveAttempt?.kept && !isLatestCv ? (
+                  <p className="rounded-lg bg-sky-50 px-3 py-2 text-sky-800">{t("applications.improve.superseded")}</p>
+                ) : null}
                 {checks ? (
                   <>
                     <div className="space-y-2">

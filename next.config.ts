@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  // Read offer files on the server: loaded from node_modules, not bundled (OCR and PDF worker scripts).
+  serverExternalPackages: ["tesseract.js", "pdfjs-dist"],
   experimental: {
     // No experimental flags needed currently
   },

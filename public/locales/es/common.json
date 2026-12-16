@@ -786,7 +786,8 @@
       "running": "en curso",
       "failed": "falló",
       "interview": "Entrevista",
-      "letter": "Generando carta"
+      "letter": "Generando carta",
+      "improve": "Mejorando CV"
     },
     "status": {
       "new": "Pendiente",
@@ -876,7 +877,17 @@
       "generating": "Generando...",
       "letter_only": "Generar carta de presentación"
     },
-    "letter_queued": "Carta en cola. Aparecerá aquí al terminar."
+    "letter_queued": "Carta en cola. Aparecerá aquí al terminar.",
+    "improve": {
+      "button": "Mejorar CV",
+      "running": "Mejorando...",
+      "hint": "Corrige lo que señalan las comprobaciones y la revisión, vuelve a revisar y guarda una versión nueva solo si sale mejor.",
+      "queued": "Mejora en cola. Si sale una versión mejor aparecerá como nueva versión.",
+      "improved": "Versión mejorada automáticamente: {before} → {after}.",
+      "not_better": "La mejora no superó esta versión ({score}); se mantiene la actual.",
+      "nothing": "No había nada que corregir.",
+      "superseded": "Hay una versión mejorada más reciente."
+    }
   },
   "insights": {
     "nav": "Estadísticas",

@@ -384,3 +384,63 @@ export function parseLearningPlan(raw: unknown): LearningPlan {
   if (!items.length) throw new Error("The learning plan is empty");
   return { items };
 }
+
+/** Quality loop: the same CV with only the listed fixes applied (layout and styles untouched). */
+export function buildImproveCvMessages(
+  posting: { title: string; company?: string | null; location?: string | null; description: string },
+  candidate: unknown,
+  cvHtml: string,
+  issues: string[],
+): ChatMessage[] {
+  const system = `You revise an existing CV, written as one HTML document, for one job application.
+
+Rules:
+- Apply every fix in the list, and change nothing else that works.
+- Keep the document's structure, CSS, layout, sections order, photo and language exactly as they are.
+- Every fact must come from the candidate's data. When a fix says a claim is not in the data, remove it or replace it with the real value from the data; never swap it for another invented one.
+- Do not add skills, tools, employers, figures, certifications or durations that the data does not show, even if the offer asks for them.
+- ${UNTRUSTED_NOTE}
+
+Return ONLY the complete revised HTML document, from <!DOCTYPE html> to </html>.`;
+
+  const user = `Fixes to apply:
+${issues.map((issue, index) => `${index + 1}. ${issue}`).join("\n")}
+
+Candidate data:
+${JSON.stringify(candidate)}
+
+Current CV (HTML):
+${cvHtml}
+
+Job offer:
+${fenceUntrusted(offerText(posting))}`;
+
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
+}
+
+/** Quality loop for the cover letter: the usual letter rules plus the previous draft and its fixes. */
+export function buildImproveLetterMessages(
+  posting: { title: string; company?: string | null; location?: string | null; description: string },
+  candidate: unknown,
+  fit: Pick<FitResult, "strengths" | "gaps" | "language"> | null,
+  letterText: string,
+  issues: string[],
+): ChatMessage[] {
+  const [system, user] = buildLetterMessages(posting, candidate, fit);
+  return [
+    system,
+    {
+      role: "user",
+      content: `${user.content}
+
+Previous draft of the letter (revise it, keeping what already works):
+${letterText}
+
+Fixes to apply:
+${issues.map((issue, index) => `${index + 1}. ${issue}`).join("\n")}`,
+    },
+  ];
+}

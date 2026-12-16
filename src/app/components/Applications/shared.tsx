@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 
 export { POSTING_STATUSES, allowedStatuses, type PostingStatus } from "@/lib/pipeline/status";
 import { allowedStatuses, type PostingStatus } from "@/lib/pipeline/status";
+import { hasIssues, improvementIssues, type ReviewedChecks } from "@/lib/pipeline/improve";
 
 /** Options for a posting's status picker; keeps the current value even if it is no longer allowed. */
 export function statusOptions(status: PostingStatus, appliedAt: string | null): readonly PostingStatus[] {
@@ -41,7 +42,15 @@ export type Checks = {
     fabrications: string[];
   };
   reviewError?: string;
+  /** Last quality-loop run on this version. */
+  improveAttempt?: { at: string; rounds: number; kept: boolean; before: number; after: number; newCvId: string | null };
+  /** The version this one was improved from. */
+  improvedFrom?: string;
 };
+
+/** True when the checks of a CV list something the quality loop can fix. */
+export const canImprove = (checks: Checks | null | undefined, hasLetter: boolean) =>
+  Boolean(checks) && hasIssues(improvementIssues(checks as ReviewedChecks, hasLetter));
 
 export type InterviewPrep = {
   questions: {
