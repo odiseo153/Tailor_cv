@@ -42,6 +42,8 @@ export async function imageOfferText(data: Buffer): Promise<string> {
   const { createWorker } = await import("tesseract.js");
   const worker = await createWorker(["eng", "spa"], undefined, {
     cachePath: path.join(os.tmpdir(), "tailorcv-tesseract"),
+    // Worker failures reject the call below instead of crashing the server.
+    errorHandler: (error: unknown) => console.error("[ocr]", error),
   });
   try {
     const { data: result } = await worker.recognize(data);

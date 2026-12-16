@@ -27,6 +27,16 @@ const nextConfig: NextConfig = {
 
   // Read offer files on the server: loaded from node_modules, not bundled (OCR and PDF worker scripts).
   serverExternalPackages: ["tesseract.js", "pdfjs-dist"],
+  // Files those packages load at runtime (OCR wasm and worker, PDF worker) that the standalone
+  // output does not trace on its own.
+  outputFileTracingIncludes: {
+    "/api/cv-file": [
+      "./node_modules/tesseract.js/**/*",
+      "./node_modules/tesseract.js-core/**/*",
+      "./node_modules/{bmp-js,idb-keyval,is-url,node-fetch,regenerator-runtime,wasm-feature-detect,zlibjs}/**/*",
+      "./node_modules/pdfjs-dist/legacy/build/**/*",
+    ],
+  },
   experimental: {
     // No experimental flags needed currently
   },

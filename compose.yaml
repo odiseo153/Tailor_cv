@@ -1,8 +1,12 @@
 # Production: the app only. The database is external (DATABASE_URL), e.g. the
 # hosting's PostgreSQL. Variables come from .env or from the hosting panel.
 #
+#   docker network create jobs                       # once: network shared with Ever Jobs
+#   docker compose --profile migrate run --rm migrate  # apply Prisma migrations (each deploy)
 #   docker compose up -d --build                     # build and start
-#   docker compose --profile migrate run --rm migrate  # apply Prisma migrations
+#
+# Ever Jobs (job search) runs from its own repository on the same "jobs" network and is
+# reached as http://ever-jobs-api:3001 unless EVER_JOBS_API_URL says otherwise.
 
 services:
   app:
@@ -20,6 +24,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
       NEXTAUTH_URL: ${NEXTAUTH_URL:?NEXTAUTH_URL is required (public URL of the app)}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?NEXTAUTH_SECRET is required}
+      EVER_JOBS_API_URL: ${EVER_JOBS_API_URL:-http://ever-jobs-api:3001}
     ports:
       - "${APP_PORT:-3000}:3000"
     volumes:
@@ -27,6 +32,7 @@ services:
       - uploads_profile:/app/public/uploads/profile
       - uploads_projects:/app/public/uploads/projects
       - uploads_education:/app/public/uploads/education
+    networks: [default, jobs]
     restart: unless-stopped
 
   # One-off job, not started by `up`: runs pending migrations against DATABASE_URL.
@@ -43,6 +49,12 @@ services:
     command: ["npx", "prisma", "migrate", "deploy"]
     profiles: ["migrate"]
     restart: "no"
+
+networks:
+  # Created once with `docker network create jobs`; Ever Jobs joins it too.
+  jobs:
+    external: true
+    name: ${JOBS_NETWORK:-jobs}
 
 volumes:
   uploads_profile:

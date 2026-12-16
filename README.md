@@ -153,6 +153,31 @@ Todo junto en local (contenedor Postgres `tailorcv-dev-db`, Ever Jobs en `../job
 Para una base PostgreSQL alojada, aplica las migraciones con `npx prisma migrate deploy`.
 Prisma Migrate crea o cambia tablas; no copia registros desde otra base de datos.
 
+## Despliegue con Docker (VPS)
+
+TailorCV y Ever Jobs corren como dos stacks de Docker Compose en el mismo servidor, unidos por la red `jobs`. La base de datos PostgreSQL es externa (`DATABASE_URL`).
+
+```bash
+# 0) Una sola vez: red compartida
+docker network create jobs
+
+# 1) Ever Jobs (repositorio jobs): API solo accesible desde la red y 127.0.0.1
+cd jobs
+docker compose -f docker-compose.yml -f docker-compose.shared-network.yml up -d --build
+
+# 2) TailorCV: variables de produccion en .env (DATABASE_URL, NEXTAUTH_URL publica,
+#    NEXTAUTH_SECRET, DEEPSEEK_API_KEY, ...). EVER_JOBS_API_URL vacio en Docker.
+cd ../Tailor_cv
+docker compose --profile migrate run --rm migrate   # migraciones (en cada despliegue)
+docker compose up -d --build
+```
+
+- La app escucha en `APP_PORT` (3000); ponla detras de un proxy HTTPS (Nginx, Caddy o el del panel) y usa esa URL en `NEXTAUTH_URL`.
+- El worker de postulaciones corre dentro del contenedor de la app; `PIPELINE_WORKER=off` lo apaga si hay varias instancias.
+- Las imagenes subidas viven en los volumenes `uploads_*`; se conservan entre despliegues.
+- Para exigir clave en Ever Jobs: `ENABLE_API_KEY_AUTH=true` y `API_KEYS=<clave>` en su `.env`, y la misma clave en `EVER_JOBS_API_KEY` de TailorCV.
+- Actualizar: `git pull`, migraciones y `docker compose up -d --build` en cada repositorio.
+
 ## Variables de entorno
 
 ### Base de datos y auth
