@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   TextIcon,
@@ -19,6 +20,7 @@ import {
   Save,
   RotateCcw,
   Loader2,
+  Mail,
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -1261,6 +1263,13 @@ export function GenerateCVModule() {
                 </>
               )}
             </Button>
+            {!session ? (
+              <Button asChild variant="outline" size="sm" className="gap-2">
+                <Link href="/auth/login?callbackUrl=/generar-cv">
+                  <Mail size={16} /> {t("cv_generator.buttons.login_to_email")}
+                </Link>
+              </Button>
+            ) : (
             <EmailComposerModal
               open={emailComposerOpen}
               onOpenChange={setEmailComposerOpen}
@@ -1278,6 +1287,7 @@ export function GenerateCVModule() {
               onGenerateBody={() => generateEmailFieldWithAI("body")}
               onSend={handleSendCvEmail}
             />
+            )}
           </div>
         </div>
 

@@ -88,7 +88,7 @@ export default function Header() {
       label: t("header.generate_cv"),
       href: "/generar-cv",
       icon: <FileText className="h-4 w-4 mr-2" />,
-      showWhen: "authenticated",
+      showWhen: "always",
     },
     {
       label: t("header.job_search"),

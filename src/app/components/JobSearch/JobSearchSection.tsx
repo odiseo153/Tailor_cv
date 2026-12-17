@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ListChecks, Loader2 } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { ListChecks, Loader2, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { useI18n } from "@/app/context/I18nContext";
@@ -69,6 +70,7 @@ export default function JobSearchSection({
   allowedSites,
 }: JobSearchSectionProps) {
   const { t } = useI18n();
+  const { status: sessionStatus } = useSession();
   const [formValues, setFormValues] = useState<JobSearchFormValues>({
     searchTerm: "",
     location: "",
@@ -253,6 +255,7 @@ export default function JobSearchSection({
           throw new Error(serverMsg ? `${label}: ${serverMsg}` : label);
         }
 
+        console.log(payload);
         if (!cancelled) {
           setAvailabilityState("available");
           setAvailabilityMessage(null);
@@ -371,10 +374,19 @@ export default function JobSearchSection({
                       </Link>
                     </span>
                   ) : null}
-                  <Button type="button" onClick={saveSelected} disabled={!selectedJobs.size || isSaving}>
-                    {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ListChecks className="h-4 w-4" />}
-                    {isSaving ? t("job_search.select.saving") : t("job_search.select.save_evaluate")}
-                  </Button>
+                  {sessionStatus === "unauthenticated" ? (
+                    <Button asChild>
+                      <Link href="/auth/login?callbackUrl=/buscar-trabajo">
+                        <LogIn className="h-4 w-4" />
+                        {t("job_search.select.login_to_save")}
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button type="button" onClick={saveSelected} disabled={!selectedJobs.size || isSaving}>
+                      {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ListChecks className="h-4 w-4" />}
+                      {isSaving ? t("job_search.select.saving") : t("job_search.select.save_evaluate")}
+                    </Button>
+                  )}
                 </div>
               </div>
               <JobResultsList

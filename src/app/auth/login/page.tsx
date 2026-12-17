@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react';
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
+import { internalPath } from '@/lib/internal-path';
 
 export default function LoginPage() {
   const { status } = useSession() as {
@@ -14,8 +15,8 @@ export default function LoginPage() {
  
   useEffect(() => {
     if (status == "authenticated") {
-      window.location.href = '/';
-
+      // Vuelve a la página que pidió el login (solo rutas internas).
+      window.location.href = internalPath(new URLSearchParams(window.location.search).get('callbackUrl'), '/');
     }
   }, [status])
 

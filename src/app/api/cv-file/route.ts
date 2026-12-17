@@ -1,4 +1,4 @@
-import { withAuth } from "@/lib/api-auth";
+import { withOptionalAuth } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { OpenAI } from "openai";
 import { creditsErrorBody, isOutOfCreditsError } from "@/lib/ai-credits";
@@ -40,7 +40,7 @@ async function transcribeWithVision(mimeType: string, base64: string): Promise<s
  * The text of a job offer uploaded as a PDF or an image, so it goes through the same analysis
  * as a pasted offer. PDF: its text layer. Image: OCR, and a vision model only if OCR reads nothing.
  */
-export const POST = withAuth(
+export const POST = withOptionalAuth(
   async (request: NextRequest) => {
     const body = await request.json().catch(() => null);
     const { action, fileType, fileData, mimeType } = body ?? {};
@@ -95,5 +95,5 @@ export const POST = withAuth(
       return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
     }
   },
-  { limit: "file" },
+  { limit: "file", guestLimit: "file" },
 );

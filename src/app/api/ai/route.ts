@@ -1,4 +1,4 @@
-import { withAuth } from "@/lib/api-auth";
+import { withOptionalAuth } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { validateGeneratedCvHtml } from "@/lib/cv-html-validation";
 import { validateJobOfferAnalysis } from "@/lib/cv-job-analysis-validation";
@@ -8,7 +8,7 @@ import { detectInjection } from "@/lib/untrusted";
 
 export const maxDuration = 60;
 
-export const POST = withAuth(async (request: NextRequest) => {
+export const POST = withOptionalAuth(async (request: NextRequest) => {
   try {
     const { messages, provider, modelId } = await request.json();
     if (
@@ -59,4 +59,4 @@ export const POST = withAuth(async (request: NextRequest) => {
     console.error("AI API error:", message);
     return NextResponse.json({ error: message }, { status: 500 });
   }
-}, { limit: "ai" });
+}, { limit: "ai", guestLimit: "ai" });

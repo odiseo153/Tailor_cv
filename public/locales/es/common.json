@@ -276,7 +276,8 @@
     },
     "buttons": {
       "generate": "Generar CV",
-      "generating": "Generando..."
+      "generating": "Generando...",
+      "login_to_email": "Inicia sesión para enviar por correo"
     },
     "preview": {
       "title": "Vista Previa del CV",
@@ -679,7 +680,8 @@
       "go_to_applications": "Ir a Postulaciones",
       "no_description": "Sin descripción",
       "no_description_hint": "TailorCV la lee de la página de la oferta al evaluarla.",
-      "save_error": "No se pudieron guardar las ofertas"
+      "save_error": "No se pudieron guardar las ofertas",
+      "login_to_save": "Inicia sesión para guardar ofertas"
     },
     "pagination": {
       "label": "Páginas de resultados",

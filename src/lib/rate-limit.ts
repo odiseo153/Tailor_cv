@@ -28,3 +28,13 @@ export const LIMITS = {
   file: { limit: 20, windowMs: MINUTE },
   email: { limit: 20, windowMs: DAY },
 } as const;
+
+const HOUR = 60 * MINUTE;
+
+/** Per-IP limits for guests trying the CV generator and the job search without an account. */
+export const GUEST_LIMITS = {
+  ai: { limit: 15, windowMs: HOUR },
+  file: { limit: 5, windowMs: HOUR },
+  search: { limit: 60, windowMs: HOUR },
+  models: { limit: 30, windowMs: HOUR },
+} as const;

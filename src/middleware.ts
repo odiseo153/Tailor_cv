@@ -11,6 +11,9 @@ const publicRoutes = [
   '/auth/reset-password',
   '/auth/verify-email',
   '/auth/error',
+  // Cualquiera puede probarlas; las acciones que requieren cuenta se bloquean dentro.
+  '/generar-cv',
+  '/buscar-trabajo',
   '/_next',
   '/images',
 ];
@@ -20,6 +23,11 @@ const publicApiRoutes = [
   '/api/auth',
   '/api/apiHandler/login',
 ];
+
+// API que también usan invitados en /generar-cv y /buscar-trabajo: la ruta limita a los invitados por IP.
+const guestApiRoutes = ['/api/ai', '/api/ai-models', '/api/cv-file', '/api/job-search'];
+// Solo lectura sin sesión (las escrituras de estas rutas exigen sesión en la propia ruta).
+const guestReadApiRoutes = ['/api/templates'];
 
 // Rutas accesibles solo para usuarios no autenticados
 const authRoutes = [
@@ -43,6 +51,8 @@ export async function middleware(request: NextRequest) {
 
   if (pathname.startsWith('/api/')) {
     if (publicApiRoutes.some(route => pathname.startsWith(route))) return NextResponse.next();
+    if (guestApiRoutes.includes(pathname)) return NextResponse.next();
+    if (request.method === 'GET' && guestReadApiRoutes.includes(pathname)) return NextResponse.next();
     try {
       if (await hasSession(request)) return NextResponse.next();
     } catch (error) {

@@ -277,7 +277,8 @@
     },
     "buttons": {
       "generate": "Generate Resume",
-      "generating": "Generating..."
+      "generating": "Generating...",
+      "login_to_email": "Log in to send by email"
     },
     "preview": {
       "title": "Resume Preview",
@@ -680,7 +681,8 @@
       "go_to_applications": "Go to Applications",
       "no_description": "No description",
       "no_description_hint": "TailorCV reads it from the offer's page when it evaluates it.",
-      "save_error": "The offers could not be saved"
+      "save_error": "The offers could not be saved",
+      "login_to_save": "Log in to save jobs"
     },
     "pagination": {
       "label": "Result pages",

@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Message } from "@/app/utils/Message";
 import { useI18n } from "@/app/context/I18nContext";
+import { internalPath } from "@/lib/internal-path";
 
 interface LoginComponentProps {
   isModal?: boolean;
@@ -22,7 +23,8 @@ interface LoginComponentProps {
 export default function LoginComponent({ isModal = false, onSuccess }: LoginComponentProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/profile";
+  // Solo rutas internas: un callbackUrl externo no debe sacar al usuario del sitio.
+  const callbackUrl = internalPath(searchParams.get("callbackUrl"), "/profile");
   const error = searchParams.get("error");
   const { t } = useI18n();
 

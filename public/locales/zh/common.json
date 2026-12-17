@@ -271,7 +271,8 @@
     },
     "buttons": {
       "generate": "生成简历",
-      "generating": "生成中..."
+      "generating": "生成中...",
+      "login_to_email": "登录以通过电子邮件发送"
     },
     "preview": {
       "title": "简历预览",
@@ -673,7 +674,8 @@
       "go_to_applications": "Go to Applications",
       "no_description": "No description",
       "no_description_hint": "TailorCV reads it from the offer's page when it evaluates it.",
-      "save_error": "The offers could not be saved"
+      "save_error": "The offers could not be saved",
+      "login_to_save": "登录以保存职位"
     },
     "pagination": {
       "label": "Result pages",
